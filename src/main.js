@@ -1,389 +1,726 @@
 import * as THREE from 'three';
 import gsap from 'gsap';
-import { RoundedBoxGeometry } from 'three/addons/geometries/RoundedBoxGeometry.js';
-import { EffectComposer } from 'three/addons/postprocessing/EffectComposer.js';
-import { RenderPass } from 'three/addons/postprocessing/RenderPass.js';
-import { UnrealBloomPass } from 'three/addons/postprocessing/UnrealBloomPass.js';
-import { OutputPass } from 'three/addons/postprocessing/OutputPass.js';
+import {
+  certifications,
+  education,
+  experience,
+  profile,
+  projects,
+  skills,
+  volunteering,
+} from './data.js';
+import './style.css';
 
-// ===== ISI PORTOFOLIO (edit di sini) =====
-// Logo: taruh di public/logos/   Thumbnail: taruh di public/projects/
-const NAMA = 'Jessen Ramadeksa Allen';
-const ABOUT = 'AI Prompter and Computer Science graduate passionate about generative AI, creative technology, and digital innovation. My background in web development, machine learning, and NLP lets me approach creative challenges from both technical and creative perspectives.';
-const EXPERIENCE = [
-  ['vidio.png', 'Vidio', 'AI Prompter, Product AI', 'Aug 2026 – Present', 'Prompts for image, video, audio, and social media assets.'],
-  ['emtek.png', 'Emtek', 'Social Media Creative & Strategist', 'Aug 2026 – Present', "Led Elevora's strategy: 483.7K+ views in 30 days."],
-  ['berbingkai.png', 'Berbingkai Studio', 'Photo Editor', 'Sep 2025 – Jun 2026', 'Retouching, color grading, and feed design.'],
-  ['bukitasam.png', 'PT Bukit Asam', 'Application Development & Services', 'Jun – Aug 2025', 'Angular frontend for a dewatering pump monitoring module.'],
-  ['unila.png', 'Universitas Lampung', 'Head Assistant Lecturer', 'Feb – Jun 2025', 'Mentored students through 16 practical sessions.'],
-];
-const PROJECTS = [
-  { thumb: 'cisea.jpg', judul: 'CISEA Dewatering Pump Module', desc: 'Real-time dashboard, device monitoring, alarm management, and remote control. Built with Angular and Node.js.', link: '' },
-  { thumb: 'elevora.jpg', judul: 'Elevora Social Media', desc: 'Strategy, creative direction, and end-to-end content production.', link: '' },
-];
-const VOLUNTEER = [
-  'Worked as a copywriter, crafting clear and persuasive social media messages.',
-  'Created educational content, including articles, scripts, and visual materials that simplify complex concepts.',
-  'Produced teasers, event documentation, video recaps, and live reports, and maintained connections with alumni.',
-];
-const SKILLS = ['Node.js', 'Next.js', 'Angular', 'Docker', 'Nano Banana', 'Seedream', 'Seedance', 'Omni Flash', 'Veo'];
-const EMAIL = 'chenallen244@gmail.com';
-const LINKEDIN = 'https://www.linkedin.com/in/jessenallen/';
+const app = document.querySelector('#app');
+app.innerHTML = `
+  <div class="scene" aria-hidden="true"></div>
+  <div class="room-shade" aria-hidden="true"></div>
+  <button class="button button-primary light-switch" type="button">Turn on the light</button>
+  <div class="room-actions" aria-label="Room actions">
+    <button class="button button-primary enter-button" type="button">Enter the screen <span aria-hidden="true">↗</span></button>
+    <a class="button button-subtle cv-button" href="/cv.pdf" download>Download CV <span aria-hidden="true">↓</span></a>
+  </div>
+  <section class="portfolio" aria-live="polite" aria-label="Portfolio"></section>
+  <aside class="info-box" aria-label="Portfolio details" aria-modal="true" role="dialog"></aside>`;
 
-// ===== SCENE =====
-const scene = new THREE.Scene();
-const camera = new THREE.PerspectiveCamera(45, innerWidth / innerHeight, 0.1, 100);
-const renderer = new THREE.WebGLRenderer({ antialias: true });
-renderer.setPixelRatio(Math.min(devicePixelRatio, 2));
+const sceneRoot = app.querySelector('.scene');
+const lightSwitch = app.querySelector('.light-switch');
+const roomActions = app.querySelector('.room-actions');
+const portfolio = app.querySelector('.portfolio');
+const infoBox = app.querySelector('.info-box');
+const mobileQuery = matchMedia('(max-width: 700px)');
+const reducedMotionQuery = matchMedia('(prefers-reduced-motion: reduce)');
+let isMobile = mobileQuery.matches;
+let reduceMotion = reducedMotionQuery.matches;
+let isLit = false;
+let currentScreen = 'room';
+let currentIndex = -1;
+let activeDeskBox = '';
+
+const renderer = new THREE.WebGLRenderer({ antialias: true, alpha: false });
+renderer.setPixelRatio(Math.min(devicePixelRatio, isMobile ? 1.25 : 1.75));
 renderer.setSize(innerWidth, innerHeight);
-renderer.shadowMap.enabled = true;
-document.body.appendChild(renderer.domElement);
-
-function benda(geo, warna, x, y, z, key) {
-  const m = new THREE.Mesh(geo, new THREE.MeshStandardMaterial({ color: warna }));
-  m.position.set(x, y, z);
-  m.castShadow = m.receiveShadow = true;
-  m.userData.key = key;
-  scene.add(m);
-  return m;
-}
-const kotak = (w, h, d) => new RoundedBoxGeometry(w, h, d, 3, Math.min(w, h, d) * 0.3);
-const tabung = (a, b, t) => new THREE.CylinderGeometry(a, b, t, 24);
-
-benda(kotak(30, 0.2, 30), '#232a4a', 0, -3, 0);            // lantai
-benda(kotak(7, 0.25, 3.5), '#8a5a3b', 0, 0, 0);            // meja
-[[-3.2, -1.5], [3.2, -1.5], [-3.2, 1.5], [3.2, 1.5]].forEach(([x, z]) =>
-  benda(kotak(0.2, 3, 0.2), '#5c3a26', x, -1.5, z));
-
-// laptop
-benda(kotak(2.2, 0.1, 1.4), '#b9c0cf', 0, 0.18, 0.2, 'project');
-benda(kotak(2.2, 1.4, 0.08), '#b9c0cf', 0, 0.92, -0.52, 'project');
-const layar = benda(kotak(2, 1.2, 0.02), '#7fe3d4', 0, 0.92, -0.47, 'project');
-layar.material.emissive.set('#2f8f86');
-
-// buku dan HP
-benda(kotak(0.9, 0.15, 1.2), '#e0655a', -2.1, 0.2, 0.3, 'experience');
-benda(kotak(0.85, 0.15, 1.15), '#e9b44c', -2.1, 0.35, 0.3, 'experience');
-benda(kotak(0.55, 0.06, 1), '#1b1b24', 2, 0.16, 0.6, 'kontak');
-
-// lampu
-benda(tabung(0.35, 0.4, 0.1), '#e9b44c', 2.6, 0.18, -0.9);
-benda(tabung(0.05, 0.05, 1.8), '#e9b44c', 2.6, 1.1, -0.9);
-benda(tabung(0.2, 0.55, 0.5), '#e9b44c', 2.45, 2.1, -0.75);
-const lampu = new THREE.PointLight('#ffc978', 0, 20);
-lampu.position.set(2.2, 1.8, -0.4);
-lampu.castShadow = true;
-scene.add(lampu, new THREE.HemisphereLight('#8ea2ff', '#20150f', 0.7));
-
-// ===== ISI KAMAR =====
+renderer.outputColorSpace = THREE.SRGBColorSpace;
 renderer.toneMapping = THREE.ACESFilmicToneMapping;
-renderer.toneMappingExposure = 1.15;
-renderer.shadowMap.type = THREE.PCFSoftShadowMap;
-lampu.shadow.mapSize.set(1024, 1024);
-lampu.shadow.bias = -0.002;
+renderer.toneMappingExposure = 1.13;
+renderer.shadowMap.enabled = true;
+renderer.shadowMap.type = THREE.VSMShadowMap;
+sceneRoot.append(renderer.domElement);
 
-const neon = (w, h, d, warna, x, y, z) => {
-  const m = benda(kotak(w, h, d), warna, x, y, z);
-  m.material.emissive.set(warna);
-  m.material.emissiveIntensity = 1.6;
-};
-benda(kotak(16, 9, 0.2), '#2b2350', 0, 1.5, -2.6);                 // dinding
-benda(kotak(3, 2.2, 0.1), '#0a0f2c', -2.6, 2.6, -2.45);            // jendela
-for (let i = 0; i < 9; i++) {                                      // gedung kota
-  const t = 0.4 + ((i * 7) % 5) * 0.22, x = -3.9 + i * 0.32;
-  benda(kotak(0.28, t, 0.04), '#1d2760', x, 1.55 + t / 2, -2.37);
-  neon(0.07, 0.07, 0.02, i % 2 ? '#ffd166' : '#7fe3d4', x, 1.4 + t, -2.33);
+const scene = new THREE.Scene();
+scene.background = new THREE.Color('#101a20');
+const camera = new THREE.PerspectiveCamera(42, innerWidth / innerHeight, 0.1, 100);
+const cameraState = { x: 0, y: 4.7, z: 12, tx: 0, ty: 2.45, tz: -0.5 };
+const roomCamera = { ...cameraState };
+
+const moonlight = new THREE.DirectionalLight('#b7c8c2', 1.15);
+moonlight.position.set(-4.2, 6.5, 1.8);
+moonlight.castShadow = true;
+moonlight.shadow.mapSize.set(1024, 1024);
+moonlight.shadow.camera.left = -9;
+moonlight.shadow.camera.right = 9;
+moonlight.shadow.camera.top = 8;
+moonlight.shadow.camera.bottom = -6;
+moonlight.shadow.bias = -0.001;
+scene.add(moonlight);
+const ambient = new THREE.HemisphereLight('#d5d4bd', '#24333a', 0.48);
+scene.add(ambient);
+
+function makeBox(parent, width, height, depth, color, x, y, z, options = {}) {
+  const material = new THREE.MeshStandardMaterial({
+    color,
+    roughness: options.roughness ?? 0.78,
+    metalness: options.metalness ?? 0.02,
+    emissive: options.emissive ?? '#000000',
+    emissiveIntensity: options.emissiveIntensity ?? 0,
+  });
+  const mesh = new THREE.Mesh(new THREE.BoxGeometry(width, height, depth), material);
+  mesh.position.set(x, y, z);
+  mesh.castShadow = options.castShadow ?? true;
+  mesh.receiveShadow = options.receiveShadow ?? true;
+  parent.add(mesh);
+  return mesh;
 }
-neon(3.1, 0.06, 0.06, '#ff5fb7', -2.6, 3.75, -2.4);
-neon(3.1, 0.06, 0.06, '#ff5fb7', -2.6, 1.45, -2.4);
-neon(0.06, 2.3, 0.06, '#4fd8ff', 3.9, 2.4, -2.4);
-benda(kotak(2.4, 0.1, 0.5), '#8a5a3b', 1.8, 2.7, -2.25);           // rak buku
-['#e0655a', '#e9b44c', '#7fe3d4', '#8ea2ff', '#ff7ac6'].forEach((w, i) =>
-  benda(kotak(0.18, 0.55 + (i % 3) * 0.1, 0.35), w, 1 + i * 0.22, 3.03, -2.25));
-benda(tabung(0.2, 0.17, 0.4), '#ff7ac6', 1.4, 0.33, 0.7);          // mug
-benda(tabung(0.25, 0.18, 0.4), '#d9825b', -2.7, 0.33, -1);         // pot
-for (let i = 0; i < 9; i++)
-  benda(new THREE.SphereGeometry(0.2, 12, 12), i % 2 ? '#3fae7a' : '#57c98f',
-    -2.7 + Math.sin(i * 2.4) * 0.25, 0.65 + i * 0.07, -1 + Math.cos(i * 2.4) * 0.2);
-for (let r = 0; r < 4; r++)                                        // keyboard
-  for (let i = 0; i < 11; i++)
-    benda(kotak(0.14, 0.03, 0.12), '#3b4266', -0.85 + i * 0.17, 0.24, 0 + r * 0.17, 'project');
-benda(tabung(3.6, 3.6, 0.05), '#4a3a7a', 0, -2.87, 0.5);           // karpet
 
-// ===== DEKORASI =====
-const malam = new THREE.Color('#141a33');
-scene.background = malam;
-const debuGeo = new THREE.BufferGeometry().setFromPoints(Array.from({ length: 500 }, () =>
-  new THREE.Vector3((Math.random() - 0.5) * 16, Math.random() * 7 - 1, (Math.random() - 0.5) * 10 - 2)));
-const debu = new THREE.Points(debuGeo, new THREE.PointsMaterial({ color: '#ffd9a0', size: 0.03, transparent: true, opacity: 0.7 }));
-debu.raycast = () => {};
-scene.add(debu);
-
-// baris "kode" di layar laptop
-const kode = document.createElement('canvas');
-kode.width = 320; kode.height = 192;
-const k2 = kode.getContext('2d');
-k2.fillStyle = '#0b1020';
-k2.fillRect(0, 0, 320, 192);
-for (let i = 0; i < 11; i++) {
-  k2.fillStyle = ['#7fe3d4', '#ff7ac6', '#ffd166'][i % 3];
-  k2.fillRect(16 + (i % 4) * 16, 14 + i * 15, 60 + Math.random() * 160, 6);
+function makeSphere(parent, color, x, y, z, scale, emissive = '#000000') {
+  const mesh = new THREE.Mesh(
+    new THREE.SphereGeometry(1, 18, 14),
+    new THREE.MeshStandardMaterial({ color, roughness: 0.82, emissive, emissiveIntensity: 0.1 }),
+  );
+  mesh.position.set(x, y, z);
+  mesh.scale.set(...scale);
+  mesh.castShadow = true;
+  parent.add(mesh);
+  return mesh;
 }
-const tekstur = new THREE.CanvasTexture(kode);
-tekstur.colorSpace = THREE.SRGBColorSpace;
-layar.material = new THREE.MeshBasicMaterial({ map: tekstur });
 
-// efek glow
-const composer = new EffectComposer(renderer);
-composer.setPixelRatio(Math.min(devicePixelRatio, 1.5));
-composer.addPass(new RenderPass(scene, camera));
-composer.addPass(new UnrealBloomPass(new THREE.Vector2(innerWidth, innerHeight), 0.5, 0.4, 0.75));
-composer.addPass(new OutputPass());
-
-
-// ===== HP =====
-const hp = scene.children.find(o => o.userData.key === 'kontak');
-const cHP = document.createElement('canvas');
-cHP.width = 330; cHP.height = 600;
-const h = cHP.getContext('2d');
-h.fillStyle = '#33256e'; h.fillRect(0, 0, 330, 600);
-h.fillStyle = '#fff'; h.textAlign = 'center';
-[["Let's talk", 48, 150], [EMAIL, 23, 290], ['in/jessenallen', 28, 370]]
-  .forEach(([t, u, y]) => { h.font = `bold ${u}px sans-serif`; h.fillText(t, 165, y); });
-const tHP = new THREE.CanvasTexture(cHP);
-tHP.colorSpace = THREE.SRGBColorSpace;
-const layarHP = new THREE.Mesh(new THREE.PlaneGeometry(0.5, 0.91), new THREE.MeshBasicMaterial({ map: tHP, color: '#000' }));
-layarHP.rotation.x = -Math.PI / 2;
-layarHP.position.y = 0.04;
-hp.add(layarHP);
-
-// ===== PARTIKEL NAMA =====
-const N = innerWidth < 700 ? 2500 : 5000;
-const kv = document.createElement('canvas');
-kv.width = 600; kv.height = 360;
-const g = kv.getContext('2d');
-g.font = 'bold 100px sans-serif';
-g.textAlign = 'center';
-NAMA.split(' ').forEach((t, i) => g.fillText(t, 300, 100 + i * 110, 580));
-const px = g.getImageData(0, 0, 600, 360).data, titik = [];
-for (let y = 0; y < 360; y += 3)
-  for (let x = 0; x < 600; x += 3)
-    if (px[(y * 600 + x) * 4 + 3] > 128) titik.push([x, y]);
-const awal = new Float32Array(N * 3), akhir = new Float32Array(N * 3), warna = new Float32Array(N * 3), c = new THREE.Color();
-for (let i = 0; i < N; i++) {
-  awal.set([(Math.random() - 0.5) * 2, 0.92 + (Math.random() - 0.5) * 1.2, -0.45], i * 3);
-  const [x, y] = titik[Math.floor(Math.random() * titik.length)];
-  akhir.set([(x - 300) / 300, 0.92 - (y - 180) / 300, -0.45], i * 3);
-  c.setHSL(0.5 + x / 2000, 1, 0.55).toArray(warna, i * 3);
+function makeCylinder(parent, color, radiusTop, radiusBottom, height, x, y, z, segments = 20) {
+  const mesh = new THREE.Mesh(
+    new THREE.CylinderGeometry(radiusTop, radiusBottom, height, segments),
+    new THREE.MeshStandardMaterial({ color, roughness: 0.78 }),
+  );
+  mesh.position.set(x, y, z);
+  mesh.castShadow = true;
+  mesh.receiveShadow = true;
+  parent.add(mesh);
+  return mesh;
 }
-const geo = new THREE.BufferGeometry();
-geo.setAttribute('position', new THREE.BufferAttribute(awal.slice(), 3));
-geo.setAttribute('color', new THREE.BufferAttribute(warna, 3));
-const partikel = new THREE.Points(geo, new THREE.PointsMaterial({ size: 0.022, vertexColors: true, transparent: true }));
-partikel.visible = false;
-partikel.frustumCulled = false;
-scene.add(partikel);
 
-// ===== HALAMAN =====
-const gambar = (folder, file, cls) => `<div class="${cls}"><span>${folder}/${file}</span>
-  <img src="/${folder}/${file}" alt="" onload="this.previousElementSibling.remove()" onerror="this.remove()"></div>`;
-const HALAMAN = [
-  `<div class="hero"><p>AI Prompter and Computer Science graduate</p></div>`,
-  `<h2>About me</h2><p class="besar">${ABOUT}</p>`,
-  `<h2>Education</h2><div class="kartu baris">${gambar('logos', 'unila.png', 'logo')}<div><b>Universitas Lampung</b><p>Bachelor of Computer Science<br>Aug 2022 – Mar 2026</p><p>Certifications: HTML, Java Foundation</p></div></div>`,
-  `<h2>Experience</h2><div class="grid">${EXPERIENCE.map(([logo, pt, posisi, waktu, ket]) =>
-    `<div class="kartu baris">${gambar('logos', logo, 'logo')}<div><b>${posisi}</b><p>${pt}, ${waktu}</p><p>${ket}</p></div></div>`).join('')}</div>`,
-  `<h2>Projects</h2><div class="grid">${PROJECTS.map(p =>
-    `<div class="kartu">${gambar('projects', p.thumb, 'thumb')}<b>${p.judul}</b><p>${p.desc}</p>${p.link ? `<a href="${p.link}" target="_blank">View project</a>` : ''}</div>`).join('')}</div>`,
-  `<h2>Volunteer</h2><div class="kartu"><b>UKM-U ESo Unila</b><p>Aug 2023 – Dec 2024</p><ul>${VOLUNTEER.map(v => `<li>${v}</li>`).join('')}</ul></div>`,
-  `<h2>Skills & tools</h2><div class="chips">${SKILLS.map((x, i) => `<span style="animation-delay:${i * 0.15}s">${x}</span>`).join('')}</div>`,
-  `<h2>Let's talk</h2><div class="kartu"><a href="mailto:${EMAIL}">${EMAIL}</a><a href="${LINKEDIN}" target="_blank">LinkedIn</a></div>`,
+const wood = '#624632';
+const lightWood = '#896347';
+
+const floor = new THREE.Mesh(
+  new THREE.PlaneGeometry(14, 12),
+  new THREE.MeshStandardMaterial({ color: '#3a3028', roughness: 0.96 }),
+);
+floor.rotation.x = -Math.PI / 2;
+floor.position.y = -0.12;
+floor.receiveShadow = true;
+scene.add(floor);
+makeBox(scene, 14, 7, 0.2, '#4b4035', 0, 3.38, -5.42, { roughness: 0.95 });
+makeBox(scene, 0.2, 7, 12, '#3c342d', -7, 3.38, 0, { roughness: 0.95 });
+makeBox(scene, 0.2, 7, 12, '#463a30', 7, 3.38, 0, { roughness: 0.95 });
+
+const rug = new THREE.Mesh(
+  new THREE.CircleGeometry(2.45, 56),
+  new THREE.MeshStandardMaterial({ color: '#354345', roughness: 0.98 }),
+);
+rug.rotation.x = -Math.PI / 2;
+rug.position.set(-0.25, 0.008, 2.25);
+rug.receiveShadow = true;
+scene.add(rug);
+const rugBorder = new THREE.Mesh(
+  new THREE.RingGeometry(2.18, 2.23, 56),
+  new THREE.MeshStandardMaterial({ color: '#9a7956', roughness: 0.92, side: THREE.DoubleSide }),
+);
+rugBorder.rotation.x = -Math.PI / 2;
+rugBorder.position.set(-0.25, 0.018, 2.25);
+scene.add(rugBorder);
+
+// Night window, city silhouettes, and curtains.
+makeBox(scene, 2.94, 2.18, 0.1, '#281f19', -3.72, 4.05, -5.24);
+makeBox(scene, 2.68, 1.93, 0.04, '#203b48', -3.72, 4.05, -5.15, {
+  emissive: '#213943',
+  emissiveIntensity: 0.25,
+});
+makeBox(scene, 0.09, 2.05, 0.11, '#8a6c4e', -3.72, 4.05, -5.08);
+makeBox(scene, 2.78, 0.08, 0.11, '#8a6c4e', -3.72, 4.05, -5.08);
+makeBox(scene, 0.07, 2, 0.08, '#806246', -4.61, 4.05, -5.04);
+makeBox(scene, 0.07, 2, 0.08, '#806246', -2.83, 4.05, -5.04);
+const city = [
+  [-4.62, 3.65, 0.33, 0.9],
+  [-4.18, 3.75, 0.42, 1.1],
+  [-3.66, 3.58, 0.45, 0.72],
+  [-3.14, 3.69, 0.38, 0.94],
+  [-2.84, 3.62, 0.28, 0.78],
 ];
+for (const [x, y, width, height] of city) {
+  makeBox(scene, width, height, 0.04, '#192b35', x, y + height / 2, -5.01, {
+    emissive: '#172d35',
+    emissiveIntensity: 0.16,
+    castShadow: false,
+  });
+}
+makeSphere(scene, '#d6d0b1', -4.52, 4.55, -4.98, [0.19, 0.19, 0.07], '#c4b989');
+makeBox(scene, 0.58, 2.6, 0.12, '#5c4d3e', -5.39, 3.95, -5.05, { roughness: 0.94 });
+makeBox(scene, 0.58, 2.6, 0.12, '#5c4d3e', -2.05, 3.95, -5.05, { roughness: 0.94 });
+makeBox(scene, 0.12, 0.12, 3.45, '#a4815b', -3.72, 5.29, -5.06);
 
-document.body.innerHTML = '';
-document.body.appendChild(renderer.domElement);
-document.body.insertAdjacentHTML('beforeend', `
-<link href="https://fonts.googleapis.com/css2?family=Space+Grotesk:wght@400;700&display=swap" rel="stylesheet">
-<style>
-  body{margin:0;overflow:hidden;background:#141a33;color:#fff;font-family:'Space Grotesk',sans-serif}
-  canvas{display:block}
-  button{font:inherit;color:#fff;background:rgba(20,18,48,.8);border:1px solid #fff4;border-radius:99px;padding:12px 20px;cursor:pointer}
-  #enter{position:fixed;left:50%;bottom:8vh;transform:translateX(-50%);font-size:20px;white-space:nowrap;border:0;
-    background:linear-gradient(90deg,#ff5fb7,#6c63ff);animation:denyut 1.8s infinite}
-  @keyframes denyut{50%{box-shadow:0 0 34px #ff5fb7}}
-  #isi{position:fixed;inset:0 0 80px;display:none;overflow:auto;padding:24px}
-  .wadah{width:min(960px,100%);margin:auto;animation:naik .7s cubic-bezier(.2,.8,.2,1) both}
-  #isi.ada{background:rgba(8,8,28,.65)}
-  @keyframes naik{from{opacity:0;transform:perspective(900px) translateY(60px) rotateX(18deg)}}
-  h2{font-size:clamp(32px,6vw,56px);margin:0 0 18px}
-  .x{float:right;padding:8px 14px}
-  .grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(280px,100%),1fr));gap:14px}
-  .kartu{background:#ffffff14;border:1px solid #ffffff2b;border-radius:18px;padding:16px;transition:transform .25s,border-color .25s}
-  .kartu:hover{transform:translateY(-6px);border-color:#7fe3d4}
-  .baris{display:flex;gap:14px;align-items:flex-start}
-  .kartu p{margin:6px 0 0;opacity:.85;line-height:1.4}
-  .besar{font-size:clamp(18px,2.4vw,26px);line-height:1.6}
-  .logo,.thumb{position:relative;background:#ffffff10;border:1px dashed #fff5;border-radius:12px;overflow:hidden;display:grid;place-items:center;flex:none}
-  .logo{width:56px;height:56px}
-  .thumb{aspect-ratio:16/9;margin-bottom:12px}
-  .logo span,.thumb span{font-size:9px;text-align:center;word-break:break-all;opacity:.7}
-  .logo img,.thumb img{position:absolute;inset:0;width:100%;height:100%;object-fit:cover}
-  .logo img{object-fit:contain;background:#fff}
-  a{display:block;color:#7fe3d4;margin-top:10px}
-  li{margin:10px 0;line-height:1.5}
-  .chips{display:flex;flex-wrap:wrap;gap:14px}
-  .chips span{font-size:22px;padding:14px 22px;border-radius:99px;background:#ffffff14;border:1px solid #7fe3d4;animation:apung 3s ease-in-out infinite}
-  @keyframes apung{50%{transform:translateY(-12px)}}
-  .hero{text-align:center;margin-top:64vh;font-size:18px}
-  #tur{position:fixed;left:50%;bottom:16px;transform:translateX(-50%);display:none;gap:10px;align-items:center;white-space:nowrap}
-</style>
-<button id="enter">✨ Enter the screen</button>
-<div id="isi"></div>
-<div id="tur"><button id="prev">Prev</button><span id="hitung"></span><button id="next">Next</button></div>`);
-
-const $ = q => document.querySelector(q);
-const jauh = innerWidth < 700 ? 1.8 : 1;
-const cam = { x: 0, y: 8, z: 16, tx: 0, ty: 0.4, tz: 0 };
-const ke = (o, durasi = 1.6) => gsap.to(cam, { ...o, duration: durasi, ease: 'power3.inOut', overwrite: true });
-const MEJA = { x: 0, y: 3.5 * jauh, z: 8 * jauh, tx: 0, ty: 0.4, tz: 0 };
-const sebar = { t: 0 };
-let no = -1, tl;
-
-const meja = v => scene.children.forEach(o => { if (o.isMesh) o.visible = v; });
-function hpNyala(v) {
-  gsap.to(hp.position, { y: v ? 0.95 : 0.16, duration: 1, overwrite: true });
-  gsap.to(hp.rotation, { x: v ? Math.PI / 2 : 0, duration: 1, overwrite: true });
-  gsap.to(layarHP.material.color, { r: v * 0.6, g: v * 0.6, b: v * 0.6, duration: 1, overwrite: true });
-  gsap.to(lampu, { intensity: v ? 4 : 25, duration: 1, overwrite: true });
+// Framed prints and a book shelf.
+for (const [x, y, width, height, artColor] of [
+  [-0.9, 4.35, 1.0, 0.84, '#729c92'],
+  [0.43, 4.35, 0.8, 0.84, '#d2bd94'],
+]) {
+  makeBox(scene, width + 0.12, height + 0.12, 0.1, '#806448', x, y, -5.18);
+  makeBox(scene, width, height, 0.035, artColor, x, y, -5.105, {
+    emissive: artColor,
+    emissiveIntensity: 0.08,
+    castShadow: false,
+  });
+  makeSphere(scene, '#e1c993', x - 0.17, y - 0.12, -5.07, [0.16, 0.16, 0.025]);
+  makeBox(scene, 0.04, 0.44, 0.025, '#526b64', x + 0.2, y + 0.05, -5.07, { castShadow: false });
+}
+makeBox(scene, 3.25, 0.17, 0.45, '#76563c', 3.15, 4.55, -5.03);
+makeBox(scene, 0.16, 0.58, 0.22, '#755a41', 1.95, 4.18, -5.06);
+makeBox(scene, 0.16, 0.58, 0.22, '#755a41', 4.35, 4.18, -5.06);
+for (const [index, color] of ['#506c67', '#a88a5f', '#7d5540', '#b8aa87', '#536c75', '#8e6e4b'].entries()) {
+  const height = 0.52 + (index % 3) * 0.1;
+  makeBox(scene, 0.19, height, 0.27, color, 2.05 + index * 0.25, 4.55 + height / 2 + 0.09, -5.02, {
+    roughness: 0.82,
+  });
 }
 
-function tampil(i) {
-  no = i;
-  const isi = $('#isi'), akhirTur = i === HALAMAN.length - 1;
-  isi.style.display = 'block';
-  isi.className = i && !akhirTur ? 'ada' : '';
-  isi.innerHTML = `<div class="wadah">${i ? '<button class="x" aria-label="Close">✕</button>' : ''}${HALAMAN[i]}</div>`;
-  if (i) isi.querySelector('.x').onclick = reset;
-  isi.scrollTop = 0;
-  $('#tur').style.display = 'flex';
-  $('#hitung').textContent = `${i + 1} / ${HALAMAN.length}`;
-  $('#next').textContent = akhirTur ? 'Start over' : 'Next';
-  partikel.visible = i === 0;
-  meja(akhirTur);
-  hpNyala(akhirTur);
-  const jarak = Math.max(2.5, 2.6 / (0.828 * camera.aspect));
-  // halaman terakhir: kembali ke meja, HP menyala di bawah kartu kontak
-  ke(akhirTur ? { x: 2, y: 1.9, z: 0.6 + 2.8 * jauh, tx: 2, ty: 1.4, tz: 0.6 }
-    : { x: 0, y: 0.92, z: jarak - 0.45, tx: 0, ty: 0.92, tz: -0.45 });
+// Desk, turned legs, and chair.
+makeBox(scene, 7.7, 0.2, 3.25, lightWood, 0, 2.05, -0.48, { roughness: 0.42 });
+makeBox(scene, 7.54, 0.055, 3.08, '#9a7452', 0, 2.18, -0.48, { roughness: 0.4 });
+for (const [x, z] of [[-3.42, -1.72], [3.42, -1.72], [-3.42, 0.71], [3.42, 0.71]]) {
+  makeBox(scene, 0.17, 2.12, 0.17, wood, x, 0.94, z, { roughness: 0.55 });
+}
+makeBox(scene, 1.45, 0.16, 1.34, '#594232', -4.58, 1.08, 1.9);
+makeBox(scene, 1.45, 0.18, 0.2, '#70543c', -4.58, 2.02, 2.52);
+makeBox(scene, 0.14, 1.18, 0.15, '#594232', -5.2, 1.46, 2.51);
+makeBox(scene, 0.14, 1.18, 0.15, '#594232', -3.96, 1.46, 2.51);
+for (const x of [-5.13, -4.03]) {
+  for (const z of [1.35, 2.42]) makeBox(scene, 0.13, 1.12, 0.13, '#49382b', x, 0.53, z);
 }
 
-function reset() {
-  no = -1;
-  tl?.kill();
-  partikel.visible = false;
-  meja(true);
-  hpNyala(false);
-  $('#isi').style.display = $('#tur').style.display = 'none';
-  $('#enter').style.display = 'block';
-  ke(MEJA, 2);
+// Laptop with its own illustrated home screen.
+makeBox(scene, 2.64, 0.12, 1.75, '#66736e', 0, 2.27, -0.68, {
+  roughness: 0.36,
+  metalness: 0.42,
+});
+makeBox(scene, 2.58, 1.75, 0.13, '#58635f', 0, 3.19, -1.48, {
+  roughness: 0.34,
+  metalness: 0.42,
+});
+const screenCanvas = document.createElement('canvas');
+screenCanvas.width = 720;
+screenCanvas.height = 450;
+const screenContext = screenCanvas.getContext('2d');
+const screenTexture = new THREE.CanvasTexture(screenCanvas);
+screenTexture.colorSpace = THREE.SRGBColorSpace;
+
+function drawLaptopHome(photo) {
+  screenContext.fillStyle = '#12242d';
+  screenContext.fillRect(0, 0, 720, 450);
+  screenContext.fillStyle = '#1a343b';
+  screenContext.fillRect(0, 0, 720, 450);
+  screenContext.fillStyle = '#8bb6a5';
+  screenContext.fillRect(52, 56, 5, 338);
+  screenContext.strokeStyle = '#b7c8a9';
+  screenContext.lineWidth = 8;
+  screenContext.beginPath();
+  screenContext.arc(186, 218, 91, 0, Math.PI * 2);
+  screenContext.stroke();
+  screenContext.save();
+  screenContext.beginPath();
+  screenContext.arc(186, 218, 84, 0, Math.PI * 2);
+  screenContext.clip();
+  if (photo?.complete && photo.naturalWidth) {
+    const scale = Math.max(168 / photo.naturalWidth, 168 / photo.naturalHeight);
+    const width = photo.naturalWidth * scale;
+    const height = photo.naturalHeight * scale;
+    screenContext.drawImage(photo, 186 - width / 2, 218 - height / 2, width, height);
+  } else {
+    screenContext.fillStyle = '#315149';
+    screenContext.fillRect(100, 132, 172, 172);
+    screenContext.fillStyle = '#e8e0cb';
+    screenContext.font = '600 72px Manrope, sans-serif';
+    screenContext.textAlign = 'center';
+    screenContext.textBaseline = 'middle';
+    screenContext.fillText('JA', 186, 218);
+  }
+  screenContext.restore();
+  screenContext.fillStyle = '#e7e1d0';
+  screenContext.textAlign = 'left';
+  screenContext.textBaseline = 'alphabetic';
+  screenContext.font = '600 38px Manrope, sans-serif';
+  screenContext.fillText(profile.name, 324, 196, 350);
+  screenContext.fillStyle = '#b7c8b7';
+  screenContext.font = '24px DM Sans, sans-serif';
+  screenContext.fillText(profile.role, 326, 239, 340);
+  screenContext.fillStyle = '#d2ad71';
+  screenContext.font = '16px DM Sans, sans-serif';
+  screenContext.fillText('CREATIVE TECHNOLOGY  /  GENERATIVE AI', 326, 292);
+  screenContext.fillStyle = '#9fb9a9';
+  screenContext.fillRect(326, 326, 126, 4);
+  screenTexture.needsUpdate = true;
 }
 
-$('#enter').onclick = () => {
-  $('#enter').style.display = 'none';
-  tl = gsap.timeline()
-    .add(ke({ x: 0, y: 0.92, z: 0.5, tx: 0, ty: 0.92, tz: -0.5 }, 1.4))
-    .add(() => { sebar.t = 0; tampil(0); gsap.to(sebar, { t: 1, duration: 2.2, ease: 'power2.inOut' }); }, 1.4);
+drawLaptopHome();
+const portrait = new Image();
+portrait.onload = () => drawLaptopHome(portrait);
+portrait.src = '/foto.jpg';
+const laptopDisplay = new THREE.Mesh(
+  new THREE.PlaneGeometry(2.38, 1.49),
+  new THREE.MeshBasicMaterial({ map: screenTexture, toneMapped: false }),
+);
+laptopDisplay.position.set(0, 3.19, -1.407);
+scene.add(laptopDisplay);
+for (let row = 0; row < 4; row++) {
+  for (let column = 0; column < 12; column++) {
+    makeBox(scene, 0.145, 0.025, 0.13, '#45514d', -0.89 + column * 0.162, 2.345, -1.34 + row * 0.17, {
+      castShadow: false,
+    });
+  }
+}
+makeBox(scene, 0.65, 0.035, 0.3, '#59635e', 0, 2.345, -0.45, { castShadow: false });
+
+// A stack of books beside the computer.
+makeBox(scene, 1.18, 0.18, 0.92, '#516c68', -2.45, 2.3, -0.66);
+makeBox(scene, 1.08, 0.17, 0.84, '#a3865d', -2.38, 2.475, -0.62);
+makeBox(scene, 0.99, 0.17, 0.78, '#6d4d38', -2.42, 2.645, -0.65);
+makeBox(scene, 1.1, 0.035, 0.86, '#d0bd91', -2.42, 2.73, -0.65, { castShadow: false });
+
+// Warm desk lamp.
+makeCylinder(scene, '#7b5d40', 0.35, 0.42, 0.12, 3.14, 2.27, -1.5);
+makeCylinder(scene, '#937856', 0.075, 0.1, 1.08, 3.14, 2.84, -1.5);
+const lampShade = new THREE.Mesh(
+  new THREE.CylinderGeometry(0.27, 0.52, 0.46, 28, 1, true),
+  new THREE.MeshStandardMaterial({
+    color: '#b59a6d',
+    emissive: '#d8a85f',
+    emissiveIntensity: 0.05,
+    side: THREE.DoubleSide,
+    roughness: 0.5,
+  }),
+);
+lampShade.position.set(3.14, 3.51, -1.5);
+scene.add(lampShade);
+const lamp = new THREE.PointLight('#ffd18a', 0, 15, 1.6);
+lamp.position.set(3.14, 3.3, -1.5);
+lamp.castShadow = false;
+lamp.shadow.mapSize.set(768, 768);
+scene.add(lamp);
+
+// Potted plant in the far corner.
+makeCylinder(scene, '#9a7750', 0.34, 0.27, 0.48, 5.45, 0.24, -3.22, 24);
+makeCylinder(scene, '#534534', 0.37, 0.36, 0.07, 5.45, 0.5, -3.22, 24);
+makeCylinder(scene, '#7d6849', 0.035, 0.045, 1.3, 5.45, 1.13, -3.22, 12);
+for (const [x, y, z, sx, sy, sz] of [
+  [5.02, 1.53, -3.22, 0.27, 0.58, 0.17],
+  [5.87, 1.62, -3.2, 0.25, 0.64, 0.18],
+  [5.45, 1.85, -3.18, 0.23, 0.68, 0.17],
+  [5.12, 1.92, -3.22, 0.21, 0.55, 0.15],
+  [5.78, 2.02, -3.22, 0.22, 0.58, 0.16],
+]) {
+  makeSphere(scene, '#4d7563', x, y, z, [sx, sy, sz]);
+}
+
+// Contact phone, face-up on the desktop until selected.
+const phone = new THREE.Group();
+phone.position.set(2.28, 2.25, 0.12);
+scene.add(phone);
+makeBox(phone, 0.51, 0.07, 0.86, '#24343a', 0, 0, 0, {
+  roughness: 0.4,
+  metalness: 0.35,
+});
+const phoneCanvas = document.createElement('canvas');
+phoneCanvas.width = 360;
+phoneCanvas.height = 640;
+const phoneContext = phoneCanvas.getContext('2d');
+phoneContext.fillStyle = '#15272e';
+phoneContext.fillRect(0, 0, phoneCanvas.width, phoneCanvas.height);
+phoneContext.fillStyle = '#8eb4a3';
+phoneContext.fillRect(30, 42, 300, 5);
+phoneContext.fillStyle = '#e9e0ca';
+phoneContext.textAlign = 'center';
+phoneContext.font = '600 29px sans-serif';
+phoneContext.fillText("LET'S TALK", 180, 122);
+phoneContext.font = '20px sans-serif';
+phoneContext.fillText(profile.email, 180, 218);
+phoneContext.font = '18px sans-serif';
+phoneContext.fillText('LinkedIn', 180, 302);
+phoneContext.font = '16px sans-serif';
+phoneContext.fillText('linkedin.com/in/', 180, 344);
+phoneContext.fillText('jessenallen/', 180, 371);
+phoneContext.fillStyle = '#d6b378';
+phoneContext.beginPath();
+phoneContext.arc(180, 482, 34, 0, Math.PI * 2);
+phoneContext.fill();
+phoneContext.fillStyle = '#15272e';
+phoneContext.font = '600 24px sans-serif';
+phoneContext.fillText('JA', 180, 490);
+const phoneTexture = new THREE.CanvasTexture(phoneCanvas);
+phoneTexture.colorSpace = THREE.SRGBColorSpace;
+const phoneScreenMaterial = new THREE.MeshStandardMaterial({
+  color: '#111b20',
+  roughness: 0.25,
+  metalness: 0.18,
+  emissive: '#000000',
+});
+const phoneScreen = new THREE.Mesh(new THREE.PlaneGeometry(0.42, 0.76), phoneScreenMaterial);
+phoneScreen.rotation.x = -Math.PI / 2;
+phoneScreen.position.set(0, 0.037, 0);
+phone.add(phoneScreen);
+makeBox(phone, 0.08, 0.012, 0.016, '#687a76', 0, 0.04, -0.34, { castShadow: false });
+
+const particleCount = isMobile ? 115 : 290;
+const particlePositions = new Float32Array(particleCount * 3);
+const particleTargets = new Float32Array(particleCount * 3);
+for (let index = 0; index < particleCount; index++) {
+  const offset = index * 3;
+  const angle = Math.random() * Math.PI * 2;
+  const radius = 0.8 + Math.random() * 2.2;
+  particlePositions[offset] = 0;
+  particlePositions[offset + 1] = 3.2;
+  particlePositions[offset + 2] = -1.3;
+  particleTargets[offset] = Math.cos(angle) * radius;
+  particleTargets[offset + 1] = 3.2 + Math.sin(angle) * radius;
+  particleTargets[offset + 2] = -1.3 + (Math.random() - 0.5);
+}
+const particleGeometry = new THREE.BufferGeometry();
+particleGeometry.setAttribute('position', new THREE.BufferAttribute(particlePositions, 3));
+const particleMaterial = new THREE.PointsMaterial({
+  color: '#9ab9a8',
+  size: isMobile ? 0.035 : 0.046,
+  transparent: true,
+  opacity: 0,
+  depthWrite: false,
+});
+const particles = new THREE.Points(particleGeometry, particleMaterial);
+particles.visible = false;
+scene.add(particles);
+
+function escapeHtml(value = '') {
+  return String(value).replace(/[&<>"']/g, character => ({
+    '&': '&amp;',
+    '<': '&lt;',
+    '>': '&gt;',
+    '"': '&quot;',
+    "'": '&#39;',
+  })[character]);
+}
+
+function imageCard(folder, filename, alt, className) {
+  if (!filename) {
+    return `<div class="${className} image-placeholder"><span aria-hidden="true">${escapeHtml(alt)}</span></div>`;
+  }
+  const path = `/${folder}/${encodeURIComponent(filename)}`;
+  return `<div class="${className} image-placeholder"><span aria-hidden="true">${escapeHtml(alt)}</span><img src="${path}" alt="${escapeHtml(alt)}" loading="lazy" onerror="this.remove()"></div>`;
+}
+
+function renderExperience() {
+  return `<div class="timeline">${experience.map((job, index) => `
+    <details class="timeline-item glass-card" ${index === 0 ? 'open' : ''}>
+      <summary>
+        ${imageCard('logos', job.logo, job.company || job.role, 'company-logo')}
+        <span class="timeline-heading"><strong>${escapeHtml(job.role)}</strong><span>${job.company ? `${escapeHtml(job.company)} · ` : ''}${escapeHtml(job.dates)}${job.location ? ` · ${escapeHtml(job.location)}` : ''}</span></span>
+        <span class="expand-mark" aria-hidden="true">+</span>
+      </summary>
+      <ul>${job.details.map(item => `<li>${escapeHtml(item)}</li>`).join('')}</ul>
+    </details>`).join('')}</div>`;
+}
+
+function renderProjects() {
+  return `<div class="project-grid">${projects.map((project, index) => `
+    <article class="project-card glass-card">
+      ${imageCard('projects', project.image, project.name, 'project-image')}
+      <div class="project-copy">
+        <span class="eyebrow">${escapeHtml(project.dates)}</span>
+        <h3>${escapeHtml(project.name)}</h3>
+        <p>${escapeHtml(project.description)}</p>
+        <button class="text-button" type="button" data-project="${index}">Explore details <span aria-hidden="true">↗</span></button>
+      </div>
+    </article>`).join('')}</div>`;
+}
+
+function renderSectionContent(section) {
+  switch (section) {
+    case 'About':
+      return `<div class="about-layout glass-card"><span class="about-mark" aria-hidden="true">A</span><p class="lead">${escapeHtml(profile.about)}</p></div>`;
+    case 'Education':
+      return `<article class="education-card glass-card">
+        ${imageCard('logos', 'unila.png', education.institution, 'education-logo')}
+        <div><span class="eyebrow">${escapeHtml(education.dates)}</span><h3>${escapeHtml(education.institution)}</h3><p>${escapeHtml(education.degree)}</p><p class="gpa">GPA <strong>${escapeHtml(education.gpa)}</strong></p>
+        <ul class="highlight-list">${education.highlights.map(item => `<li>${escapeHtml(item)}</li>`).join('')}</ul></div>
+      </article>`;
+    case 'Experience':
+      return renderExperience();
+    case 'Projects':
+      return renderProjects();
+    case 'Volunteering':
+      return `<div class="volunteer-grid">${volunteering.map(item => `
+        <article class="glass-card volunteer-card"><span class="eyebrow">${escapeHtml(item.dates)}</span><h3>${escapeHtml(item.role)}</h3><p class="muted">${escapeHtml(item.organization)}</p><p>${escapeHtml(item.details)}</p></article>`).join('')}</div>`;
+    case 'Skills':
+      return `<div class="skills-panel glass-card"><div class="skill-chips">${skills.map(skill => `<span>${escapeHtml(skill)}</span>`).join('')}</div><div class="certifications"><span class="eyebrow">Certifications</span><div>${certifications.map(item => `<span class="certification">${escapeHtml(item)}</span>`).join('')}</div></div></div>`;
+    case 'Contact':
+      return `<div class="contact-panel glass-card"><span class="eyebrow">Contact</span><a href="mailto:${escapeHtml(profile.email)}">${escapeHtml(profile.email)} <span aria-hidden="true">↗</span></a><a href="${escapeHtml(profile.linkedin)}" target="_blank" rel="noreferrer">LinkedIn <span aria-hidden="true">↗</span></a></div>`;
+    default:
+      return '';
+  }
+}
+
+const sectionNames = ['About', 'Education', 'Experience', 'Projects', 'Volunteering', 'Skills', 'Contact'];
+
+function drawHeroPhoto() {
+  return `<div class="hero-portrait image-placeholder"><span aria-hidden="true">Photo</span><img src="/foto.jpg" alt="${escapeHtml(profile.name)}" onerror="this.remove()"></div>`;
+}
+
+function renderHero() {
+  return `<div class="hero-screen">
+    ${drawHeroPhoto()}
+    <div class="hero-copy"><span class="eyebrow">AI Prompter · Creative Technology</span><h1>${escapeHtml(profile.name)}</h1><p>${escapeHtml(profile.role)}</p></div>
+  </div>`;
+}
+
+function renderPortfolio(index) {
+  currentScreen = 'portfolio';
+  currentIndex = index;
+  const isHero = index === -1;
+  portfolio.innerHTML = `
+    <div class="portfolio-frame">
+      <header class="portfolio-header"><a class="wordmark" href="#" data-action="room" aria-label="Return to room">JA<span>.</span></a><span class="header-note">${isHero ? 'Portfolio' : `Portfolio / 0${index + 1}`}</span><button class="icon-button" type="button" aria-label="Close portfolio" data-action="room">×</button></header>
+      <div class="screen-content ${isHero ? 'hero-content' : ''}">
+        ${isHero ? renderHero() : `<div class="section-heading"><span class="eyebrow">0${index + 1} / 07</span><h2>${sectionNames[index]}</h2></div><div class="section-body">${renderSectionContent(sectionNames[index])}</div>`}
+      </div>
+      <nav class="screen-nav" aria-label="Portfolio navigation">
+        <button class="nav-button" type="button" data-action="prev" ${isHero ? 'disabled' : ''}><span aria-hidden="true">←</span> Prev</button>
+        <span class="nav-count">${isHero ? 'INTRO' : `0${index + 1} — 07`}</span>
+        <button class="nav-button" type="button" data-action="next" ${!isHero && index === sectionNames.length - 1 ? 'disabled' : ''}>${isHero ? 'Explore' : 'Next'} <span aria-hidden="true">→</span></button>
+      </nav>
+    </div>`;
+  portfolio.classList.add('is-visible');
+  portfolio.scrollTop = 0;
+  portfolio.querySelector('.screen-content').scrollTop = 0;
+}
+
+function cameraTo(target, duration = 1.5) {
+  return gsap.to(cameraState, {
+    ...target,
+    duration: reduceMotion ? 0.01 : duration,
+    ease: 'power3.inOut',
+    overwrite: true,
+  });
+}
+
+const deskFocus = {
+  projects: { x: 0, y: 4.15, z: 5.7, tx: 0, ty: 3.05, tz: -1.15 },
+  experience: { x: -2.35, y: 3.45, z: 4.5, tx: -2.35, ty: 2.48, tz: -0.62 },
+  contact: { x: 2.28, y: 3.1, z: 4.2, tx: 2.28, ty: 2.66, tz: 0.12 },
 };
-const maju = () => no === HALAMAN.length - 1 ? reset() : tampil(no + 1);
-const mundur = () => no > 0 ? tampil(no - 1) : reset();
-$('#next').onclick = maju;
-$('#prev').onclick = mundur;
 
-// scroll pindah halaman hanya kalau isi sudah mentok
-let jeda = 0;
-addEventListener('wheel', e => {
-  if (no < 0 || Date.now() < jeda) return;
-  const el = $('#isi');
-  if (e.deltaY > 0 && el.scrollTop + el.clientHeight < el.scrollHeight - 2) return;
-  if (e.deltaY < 0 && el.scrollTop > 0) return;
-  jeda = Date.now() + 900;
-  e.deltaY > 0 ? maju() : mundur();
-});
-// HP: geser kiri / kanan
-let x0 = 0, y0 = 0;
-addEventListener('touchstart', e => { x0 = e.touches[0].clientX; y0 = e.touches[0].clientY; });
-addEventListener('touchend', e => {
-  const dx = e.changedTouches[0].clientX - x0, dy = e.changedTouches[0].clientY - y0;
-  if (no >= 0 && Math.abs(dx) > 60 && Math.abs(dx) > Math.abs(dy)) dx < 0 ? maju() : mundur();
+const deskLabels = [
+  { key: 'projects', text: '💻 Projects', point: new THREE.Vector3(0, 4.15, -1.1) },
+  { key: 'experience', text: '📚 Experience', point: new THREE.Vector3(-2.45, 3.3, -0.55) },
+  { key: 'contact', text: '📱 Contact', point: new THREE.Vector3(2.28, 3.1, 0.1) },
+].map(({ key, text, point }) => {
+  const button = document.createElement('button');
+  button.className = 'object-label';
+  button.type = 'button';
+  button.textContent = text;
+  button.dataset.box = key;
+  button.addEventListener('click', () => openDeskBox(key));
+  app.appendChild(button);
+  return { button, point };
 });
 
-const mouse = new THREE.Vector2();
-addEventListener('pointermove', e => mouse.set(e.clientX / innerWidth - 0.5, 0.5 - e.clientY / innerHeight));
+function showRoom() {
+  currentScreen = 'room';
+  currentIndex = -1;
+  activeDeskBox = '';
+  portfolio.classList.remove('is-visible');
+  infoBox.classList.remove('is-visible');
+  infoBox.innerHTML = '';
+  roomActions.classList.add('is-visible');
+  gsap.to(phone.rotation, { x: 0, duration: reduceMotion ? 0.01 : 0.45, ease: 'power2.inOut' });
+  gsap.to(phone.position, { y: 2.25, duration: reduceMotion ? 0.01 : 0.45, ease: 'power2.inOut' });
+  phoneScreenMaterial.map = null;
+  phoneScreenMaterial.color.set('#111b20');
+  phoneScreenMaterial.emissive.set('#000000');
+  phoneScreenMaterial.needsUpdate = true;
+  cameraTo(roomCamera, 1.35);
+}
+
+function openProject(index) {
+  const project = projects[index];
+  if (!project) return;
+  infoBox.innerHTML = `<button class="icon-button box-close" type="button" aria-label="Close details" data-action="close-box">×</button>
+    ${imageCard('projects', project.image, project.name, 'project-detail-image')}
+    <span class="eyebrow">${escapeHtml(project.dates)}</span><h2>${escapeHtml(project.name)}</h2><p>${escapeHtml(project.description)}</p>
+    ${project.technologies ? `<p class="detail-tech">${escapeHtml(project.technologies)}</p>` : ''}
+    ${project.link ? `<a class="button button-primary project-link" href="${escapeHtml(project.link)}" target="_blank" rel="noreferrer">View project ↗</a>` : ''}`;
+  infoBox.classList.add('is-visible');
+}
+
+function openDeskBox(section) {
+  if (!isLit || currentScreen !== 'room') return;
+  currentScreen = 'box';
+  activeDeskBox = section;
+  infoBox.innerHTML = `<button class="icon-button box-close" type="button" aria-label="Close and return to desk" data-action="close-box">×</button><span class="eyebrow">From the desk</span><h2>${section === 'experience' ? 'Experience' : section === 'contact' ? 'Contact' : 'Projects'}</h2><div class="box-content">${renderSectionContent(section === 'experience' ? 'Experience' : section === 'contact' ? 'Contact' : 'Projects')}</div>`;
+  infoBox.classList.add('is-visible');
+  cameraTo(deskFocus[section], 1.35);
+  if (section === 'contact') {
+    phoneScreenMaterial.map = phoneTexture;
+    phoneScreenMaterial.color.set('#ffffff');
+    phoneScreenMaterial.emissive.set('#39594b');
+    phoneScreenMaterial.emissiveIntensity = 0.32;
+    phoneScreenMaterial.needsUpdate = true;
+    gsap.to(phone.rotation, { x: Math.PI / 2, duration: reduceMotion ? 0.01 : 0.65, ease: 'power2.inOut' });
+    gsap.to(phone.position, { y: 2.68, duration: reduceMotion ? 0.01 : 0.65, ease: 'power2.inOut' });
+  }
+}
+
+function closeDeskBox() {
+  if (currentScreen !== 'box') return;
+  const phoneWasOpen = activeDeskBox === 'contact';
+  currentScreen = 'room';
+  activeDeskBox = '';
+  infoBox.classList.remove('is-visible');
+  infoBox.innerHTML = '';
+  if (phoneWasOpen) {
+    gsap.to(phone.rotation, { x: 0, duration: reduceMotion ? 0.01 : 0.5, ease: 'power2.inOut' });
+    gsap.to(phone.position, { y: 2.25, duration: reduceMotion ? 0.01 : 0.5, ease: 'power2.inOut' });
+    phoneScreenMaterial.map = null;
+    phoneScreenMaterial.color.set('#111b20');
+    phoneScreenMaterial.emissive.set('#000000');
+    phoneScreenMaterial.needsUpdate = true;
+  }
+  cameraTo(roomCamera, 1.35);
+}
+
+lightSwitch.addEventListener('click', () => {
+  if (isLit) return;
+  lightSwitch.disabled = true;
+  const flicker = gsap.timeline({
+    onComplete: () => {
+      isLit = true;
+      app.classList.add('room-lit');
+      lightSwitch.classList.add('is-hidden');
+      roomActions.classList.add('is-visible');
+    },
+  });
+  if (reduceMotion) {
+    flicker.to(lamp, { intensity: 30, duration: 0.01 }, 0);
+    flicker.to(ambient, { intensity: 1.05, duration: 0.01 }, 0);
+  } else {
+    [6, 1, 17, 4, 25, 12, 34].forEach((value, index) => {
+      flicker.to(lamp, { intensity: value, duration: index === 6 ? 0.38 : 0.1 }, index * 0.14);
+    });
+    flicker.to(ambient, { intensity: 0.82, duration: 0.95, ease: 'power2.out' }, 0.45);
+    flicker.to(lampShade.material, { emissiveIntensity: 0.7, duration: 0.8 }, 0.5);
+  }
+});
+
+app.addEventListener('click', event => {
+  const target = event.target.closest('button, a');
+  if (!target) return;
+
+  if (target.matches('[data-project]')) {
+    openProject(Number(target.dataset.project));
+  } else if (target.matches('[data-action="close-box"]')) {
+    if (currentScreen === 'box') closeDeskBox();
+    else {
+      infoBox.classList.remove('is-visible');
+      infoBox.innerHTML = '';
+    }
+  } else if (target.matches('[data-action="room"]')) {
+    showRoom();
+  } else if (target.matches('[data-action="prev"]')) {
+    if (currentIndex > 0) renderPortfolio(currentIndex - 1);
+  } else if (target.matches('[data-action="next"]')) {
+    if (currentIndex === -1) renderPortfolio(0);
+    else if (currentIndex < sectionNames.length - 1) renderPortfolio(currentIndex + 1);
+  }
+});
+
+app.querySelector('.enter-button').addEventListener('click', () => {
+  if (currentScreen !== 'room' || !isLit) return;
+  currentScreen = 'transition';
+  roomActions.classList.remove('is-visible');
+  const transition = gsap.timeline({
+    onComplete: () => {
+      particles.visible = false;
+      particleMaterial.opacity = 0;
+      renderPortfolio(-1);
+    },
+  });
+  transition.add(cameraTo({
+    x: 0,
+    y: 3.2,
+    z: 2.1,
+    tx: 0,
+    ty: 3.19,
+    tz: -1.4,
+  }, 1.45));
+  transition.add(() => {
+    particles.visible = true;
+    gsap.to(particleMaterial, { opacity: 0.9, duration: 0.15 });
+    const positions = particleGeometry.attributes.position.array;
+    for (let index = 0; index < particleCount; index++) {
+      const offset = index * 3;
+      positions[offset] = 0;
+      positions[offset + 1] = 3.2;
+      positions[offset + 2] = -1.3;
+    }
+    particleGeometry.attributes.position.needsUpdate = true;
+    const progressState = { value: 0 };
+    gsap.to(progressState, {
+      value: 1,
+      duration: reduceMotion ? 0.01 : 0.85,
+      ease: 'power2.out',
+      onUpdate: () => {
+        for (let index = 0; index < particleCount * 3; index++) {
+          positions[index] = particleTargets[index] * progressState.value;
+        }
+        particleGeometry.attributes.position.needsUpdate = true;
+      },
+    });
+  });
+});
+
+let pointerX = 0;
+let pointerY = 0;
+addEventListener('pointermove', event => {
+  pointerX = event.clientX / innerWidth - 0.5;
+  pointerY = 0.5 - event.clientY / innerHeight;
+});
+
 addEventListener('resize', () => {
+  isMobile = mobileQuery.matches;
+  reduceMotion = reducedMotionQuery.matches;
   camera.aspect = innerWidth / innerHeight;
   camera.updateProjectionMatrix();
   renderer.setSize(innerWidth, innerHeight);
-  composer.setSize(innerWidth, innerHeight);
+  renderer.setPixelRatio(Math.min(devicePixelRatio, isMobile ? 1.25 : 1.75));
 });
 
-gsap.to(lampu, { intensity: 25, duration: 1.5, delay: 0.5, ease: 'bounce.out' });
-ke(MEJA, 3);
-
-// ===== 3 TOMBOL DI MEJA =====
-document.head.insertAdjacentHTML('beforeend', `<style>
-  .label{position:fixed;transform:translate(-50%,-100%);white-space:nowrap}
-  #box{position:fixed;inset:24px 16px auto auto;width:min(420px,calc(100% - 32px));max-height:70vh;overflow:auto;display:none;box-sizing:border-box;padding:20px;border-radius:20px;background:#141230ee;border:1px solid #fff3}
-  #box h2{font-size:30px}
-  #box .grid{grid-template-columns:1fr}
-  @media(max-width:700px){#box{inset:auto 16px 16px;width:auto;max-height:50vh}}
-</style>`);
-document.body.insertAdjacentHTML('beforeend', '<div id="box"></div>');
-let buka = false;
-function tutup() {
-  buka = false;
-  $('#box').style.display = 'none';
-  $('#enter').style.display = 'block';
-  hpNyala(false);
-  ke(MEJA);
-}
-const label = [
-  ['💻 Projects', 4, [0, 1.85, -0.5], { x: 0, y: 1.1, z: 3 * jauh, tx: 0, ty: 0.9, tz: -0.5 }],
-  ['📚 Experience', 3, [-2.1, 0.85, 0.3], { x: -2.1, y: 2.6, z: 3 * jauh, tx: -1.6, ty: 0.2, tz: 0.3 }],
-  ['📱 Contact', 7, [2.1, 0.65, 0.6], { x: 2, y: 1.3, z: 0.6 + 2.6 * jauh, tx: 2.3, ty: 0.9, tz: 0.6 }],
-].map(([teks, hal, posisi, arah]) => {
-  const el = document.createElement('button');
-  el.textContent = teks;
-  el.className = 'label';
-  el.onclick = () => {
-    buka = true;
-    $('#enter').style.display = 'none';
-    $('#box').innerHTML = `<button class="x" aria-label="Close">✕</button>${HALAMAN[hal]}`;
-    $('#box').style.display = 'block';
-    $('#box').scrollTop = 0;
-    $('#box .x').onclick = tutup;
-    hpNyala(hal === 7);
-    ke(arah);
-  };
-  document.body.appendChild(el);
-  return { el, titik: new THREE.Vector3(...posisi) };
-});
-
-renderer.setAnimationLoop(waktu => {
-  const diMeja = !buka && $('#enter').style.display !== 'none';
-  label.forEach(({ el, titik }) => {
-    const p = titik.clone().project(camera);
-    el.style.display = diMeja ? 'block' : 'none';
-    el.style.left = (p.x + 1) / 2 * innerWidth + 'px';
-    el.style.top = (1 - p.y) / 2 * innerHeight + 'px';
-  });
-  if (partikel.visible) {
-    const p = geo.attributes.position.array, ledak = Math.sin(sebar.t * Math.PI);
-    for (let i = 0; i < p.length; i++)
-      p[i] = awal[i] + (akhir[i] - awal[i]) * sebar.t + Math.sin(i * 12.9) * ledak * 0.7 + Math.sin(waktu / 600 + i) * 0.004;
-    geo.attributes.position.needsUpdate = true;
+renderer.setAnimationLoop(() => {
+  camera.position.set(
+    cameraState.x + (currentScreen === 'room' ? pointerX * 0.12 : 0),
+    cameraState.y + (currentScreen === 'room' ? pointerY * 0.07 : 0),
+    cameraState.z,
+  );
+  camera.lookAt(cameraState.tx, cameraState.ty, cameraState.tz);
+  for (const { button, point } of deskLabels) {
+    const projected = point.clone().project(camera);
+    const available = isLit && currentScreen === 'room' && projected.z < 1;
+    button.style.display = available ? 'block' : 'none';
+    if (available) {
+      button.style.left = `${((projected.x + 1) / 2) * innerWidth}px`;
+      button.style.top = `${((1 - projected.y) / 2) * innerHeight}px`;
+    }
   }
-  debu.rotation.y = Math.sin(waktu / 8000) * 0.2;
-  camera.position.set(cam.x + mouse.x * 0.5, cam.y + mouse.y * 0.3, cam.z);
-  camera.lookAt(cam.tx, cam.ty, cam.tz);
-  composer.render();
+  renderer.render(scene, camera);
 });
+
