@@ -1,7 +1,7 @@
 export const profile = {
   name: 'Jessen Ramadeksa Allen',
   role: 'AI Prompter and Computer Science Graduate',
-  email: 'chenallen244@gmail.com',
+  email: 'jessenallenn@gmail.com',
   linkedin: 'https://www.linkedin.com/in/jessenallen/',
   about:
     'AI Prompter and Computer Science graduate passionate about generative AI, creative technology, and digital innovation, with a background in web development, machine learning, and NLP.',
@@ -43,6 +43,7 @@ export const experience = [
     role: 'Social Media Creative & Strategist',
     dates: 'Aug 2026 – Present',
     location: 'Central Jakarta, hybrid',
+    socialLink: 'https://www.instagram.com/elevorastudios_official?dlrf=NGVpaXJ5anltNTN1&utm_source=qr',
     details: [
       'Developed and led Elevora’s social media strategy, content roadmap, and creative direction from the ground up, generating 483.7K+ views and reaching 93K+ unique viewers within 30 days.',
       'Initiated and managed creative content collaborations with @da_cintaofficial and national broadcasters, including Indosiar and Mentari TV, achieving up to 123K+ views on a single post.',
@@ -89,9 +90,9 @@ export const experience = [
     ],
   },
   {
-    company: '',
-    logo: '',
-    role: 'UKM-U ESo Unila',
+    company: 'UKM-U ESo Unila',
+    logo: 'eso.png',
+    role: 'Staff Public Relations & Content Creator',
     dates: 'Aug 2023 – Dec 2024',
     location: '',
     details: [
@@ -105,58 +106,69 @@ export const experience = [
 export const projects = [
   {
     name: 'PICKONE',
-    dates: 'Dec 2026 – Present',
-    image: 'pickone.jpg',
+    dates: 'Dec 2026',
+    image: 'pickone.png',
     description:
       'decision-making web app with weighted criteria, smart scoring, decision tree, what-if simulation, history, live charts.',
     technologies:
       'Next.js, React, TypeScript, Tailwind, Motion, Zustand, Recharts, React Flow',
-    link: '',
+    link: 'https://p1ckone.vercel.app/',
   },
   {
     name: 'Black Campaign Detection',
     dates: 'Nov 2025 – Mar 2026',
-    image: 'black-campaign-detection.jpg',
+    image: 'black-campaign-detection.png',
     description:
       'fine-tuned BERT classifying defamatory and misleading social media content, 2024 Indonesian election case study',
-    technologies: '',
-    link: '',
+    technologies: 'Python, PyTorch, Hugging Face Transformers, NLP, BERT, RoBERTa',
+    link: 'https://github.com/JessenRamadeksaAllen/Performance-Analysis-Transformer-Models-on-Black-Campaign-Detection',
   },
   {
     name: 'Employee Attrition Prediction',
     dates: 'Aug – Dec 2025',
-    image: 'employee-attrition.jpg',
+    image: 'employee-attrition.png',
     description:
       'EDA and Random Forest, deployed as a web app with dashboards and a prediction tool',
-    technologies: '',
-    link: '',
+    technologies: 'Python, Scikit-learn, Pandas, NumPy',
+    link: 'https://attrition-app-newest-chen.up.railway.app/',
   },
   {
     name: 'Renalist',
     dates: 'Nov – Dec 2024',
-    image: 'renalist.jpg',
+    image: 'renalist.png',
     description:
       'nutrition app for CKD patients: BMI, protein needs, low-potassium menus',
-    technologies: '',
+    technologies: 'Flutter, Dart, Firebase, REST API',
     link: '',
   },
   {
     name: 'NAPAS.IN',
     dates: 'May – Jun 2024',
-    image: 'napas-in.jpg',
+    image: 'napasin.png',
     description: 'app to gradually and safely train breathing capacity',
-    technologies: '',
+    technologies: 'Android, Kotlin, Jetpack Compose',
     link: '',
   },
   {
     name: 'Wheelz',
     dates: 'Feb – Jun 2024',
-    image: 'wheelz.jpg',
+    image: 'wheelz.png',
     description:
       'vehicle rental management: inventory, reservations, maintenance, customers, reports',
-    technologies: '',
+    technologies: 'HTML, CSS, Tailwind, JavaScript, PHP, MySQL',
     link: '',
   },
+];
+
+export const aiPrompterVideos = [
+  { title: 'The Twelft Chest', thumbnail: 'thetwelftchest.png', link: 'https://www.vidio.com/watch/9772714-the-twelfth-chest-sema12ak-jessen-ramadeksa-allen' },
+  { title: 'Magic 5: The Animation X Indomilk Kids', thumbnail: 'ep1.jpg', link: 'https://www.instagram.com/share/OPF86XmFh' },
+  { title: 'Magic 5: The Animation X Indomilk Kids', thumbnail: 'ep2.png', link: 'https://www.instagram.com/share/M-523IbOP' },
+  { title: 'Credit Title Chick N Chik', thumbnail: 'creditcnc.png', link: 'https://www.vidio.com/premier/14243/chick-n-chik' },
+  { title: 'Video 05', thumbnail: '', link: '' },
+  { title: 'Video 06', thumbnail: '', link: '' },
+  { title: 'Video 07', thumbnail: '', link: '' },
+  { title: 'Video 08', thumbnail: '', link: '' },
 ];
 
 export const volunteering = [
@@ -183,16 +195,50 @@ export const volunteering = [
 ];
 
 export const skills = [
-  'Node.js',
-  'Next.js',
-  'Angular',
-  'Docker',
-  'AI prompting',
-  'Nano Banana',
-  'Seedream',
-  'Seedance',
-  'Omni Flash',
-  'Veo',
+  {
+    category: 'Programming',
+    items: ['Python', 'Java'],
+  },
+  {
+    category: 'Web Development',
+    items: ['Angular', 'Laravel', 'Node.js', 'HTML/CSS', 'RESTful APIs'],
+  },
+  {
+    category: 'Data Science & AI',
+    items: [
+      'Machine Learning',
+      'Deep Learning',
+      'NLP',
+      'Transformer Models',
+      'Model Evaluation',
+      'AI Prompt Engineering',
+    ],
+  },
+  {
+    category: 'Generative AI Tools',
+    items: [
+      'Nano Banana Pro 2.1',
+      'Nano Banana 3',
+      'Seedream 5 Pro',
+      'Seedance 2.0 Fast',
+      'Seedance 2.5',
+      'Omni Flash 1.1',
+      'Omni Flash 1.2',
+      'Veo 3.1 Fast',
+    ],
+  },
+  {
+    category: 'Data Visualization & Tools',
+    items: ['Looker Studio', 'Dashboard Development', 'Docker', 'Git/GitHub'],
+  },
+  {
+    category: 'UI/UX & Multimedia',
+    items: ['Figma', 'Canva', 'Adobe Lightroom', 'Video Editing'],
+  },
+  {
+    category: 'Social Media & Content',
+    items: ['Social Media Strategy', 'Content Planning', 'Creative Direction', 'Copywriting', 'Content Creation'],
+  },
 ];
 
 export const certifications = ['HTML', 'Java Foundation'];

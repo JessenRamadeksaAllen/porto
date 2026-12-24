@@ -126,7 +126,10 @@ for (const item of volunteering) {
 }
 
 section('Skills & certifications');
-textLine(`Skills: ${skills.join(', ')}`);
+for (const skillGroup of skills) {
+  textLine(skillGroup.category, 'heading');
+  textLine(skillGroup.items.join(', '));
+}
 textLine(`Certifications: ${certifications.join(', ')}`);
 
 const fontRegularId = 3 + pages.length * 2;
