@@ -45,18 +45,18 @@ renderer.setPixelRatio(Math.min(devicePixelRatio, isMobile ? 1.25 : 1.75));
 renderer.setSize(innerWidth, innerHeight);
 renderer.outputColorSpace = THREE.SRGBColorSpace;
 renderer.toneMapping = THREE.ACESFilmicToneMapping;
-renderer.toneMappingExposure = 1.13;
+renderer.toneMappingExposure = 1.2;
 renderer.shadowMap.enabled = true;
 renderer.shadowMap.type = THREE.VSMShadowMap;
 sceneRoot.append(renderer.domElement);
 
 const scene = new THREE.Scene();
-scene.background = new THREE.Color('#101a20');
+scene.background = new THREE.Color('#090f20');
 const journeyScene = new THREE.Scene();
-journeyScene.background = new THREE.Color('#17252b');
-journeyScene.fog = new THREE.Fog('#17252b', 14, 30);
-journeyScene.add(new THREE.HemisphereLight('#f0e2bf', '#59675a', 1.3));
-const journeyKeyLight = new THREE.DirectionalLight('#f0d7a2', 2.5);
+journeyScene.background = new THREE.Color('#111933');
+journeyScene.fog = new THREE.Fog('#111933', 14, 30);
+journeyScene.add(new THREE.HemisphereLight('#d5ddff', '#3d476d', 1.3));
+const journeyKeyLight = new THREE.DirectionalLight('#96e9ef', 2.5);
 journeyKeyLight.position.set(-3, 7, 5);
 journeyScene.add(journeyKeyLight);
 const camera = new THREE.PerspectiveCamera(42, innerWidth / innerHeight, 0.1, 100);
@@ -65,7 +65,7 @@ const roomCamera = { ...cameraState };
 let activeWorld = null;
 let worldDetailsOpen = false;
 
-const moonlight = new THREE.DirectionalLight('#b7c8c2', 1.15);
+const moonlight = new THREE.DirectionalLight('#a8bbff', 1.35);
 moonlight.position.set(-4.2, 6.5, 1.8);
 moonlight.castShadow = true;
 moonlight.shadow.mapSize.set(1024, 1024);
@@ -75,8 +75,14 @@ moonlight.shadow.camera.top = 8;
 moonlight.shadow.camera.bottom = -6;
 moonlight.shadow.bias = -0.001;
 scene.add(moonlight);
-const ambient = new THREE.HemisphereLight('#d5d4bd', '#24333a', 0.48);
+const ambient = new THREE.HemisphereLight('#c3ccff', '#20284a', 0.64);
 scene.add(ambient);
+const roomAccent = new THREE.PointLight('#8a6dff', 0, 12, 1.8);
+roomAccent.position.set(-3.7, 4.4, -1.4);
+scene.add(roomAccent);
+const holoGlow = new THREE.PointLight('#48e6e2', 0, 8, 1.7);
+holoGlow.position.set(0, 4.7, -1.05);
+scene.add(holoGlow);
 
 function makeBox(parent, width, height, depth, color, x, y, z, options = {}) {
   const material = new THREE.MeshStandardMaterial({
@@ -423,6 +429,96 @@ phoneScreen.position.set(0, 0.037, 0);
 phone.add(phoneScreen);
 makeBox(phone, 0.08, 0.012, 0.016, '#687a76', 0, 0.04, -0.34, { castShadow: false });
 
+const screenHalo = new THREE.Group();
+screenHalo.position.set(0, 3.18, -1.62);
+scene.add(screenHalo);
+for (const [color, scale, rotation] of [
+  ['#57f2e2', [1.2, 0.78, 1], -0.16],
+  ['#9d72ff', [1.33, 0.85, 1], 0.14],
+  ['#ff579d', [1.42, 0.92, 1], 0.42],
+]) {
+  const ring = new THREE.Mesh(
+    new THREE.TorusGeometry(1.48, 0.018, 8, 96),
+    new THREE.MeshBasicMaterial({ color, transparent: true, opacity: 0.74 }),
+  );
+  ring.scale.set(...scale);
+  ring.rotation.z = rotation;
+  screenHalo.add(ring);
+}
+
+const hologram = new THREE.Group();
+hologram.position.set(0, 5.32, -1.16);
+scene.add(hologram);
+const holoRing = new THREE.Mesh(
+  new THREE.TorusGeometry(0.78, 0.022, 8, 72),
+  new THREE.MeshBasicMaterial({ color: '#62f5e4', transparent: true, opacity: 0.86 }),
+);
+holoRing.rotation.set(0.88, 0.25, -0.18);
+hologram.add(holoRing);
+const holoOrbit = new THREE.Mesh(
+  new THREE.TorusGeometry(0.59, 0.018, 8, 64),
+  new THREE.MeshBasicMaterial({ color: '#ff5ca8', transparent: true, opacity: 0.84 }),
+);
+holoOrbit.rotation.set(1.22, -0.42, 0.6);
+hologram.add(holoOrbit);
+const holoCore = new THREE.Mesh(
+  new THREE.OctahedronGeometry(0.21, 0),
+  new THREE.MeshStandardMaterial({
+    color: '#c9ffff',
+    emissive: '#45dedb',
+    emissiveIntensity: 2.4,
+    metalness: 0.3,
+    roughness: 0.18,
+  }),
+);
+hologram.add(holoCore);
+const hologramShards = [];
+for (let index = 0; index < 5; index++) {
+  const angle = (index / 5) * Math.PI * 2;
+  const shard = new THREE.Mesh(
+    new THREE.TetrahedronGeometry(0.095 + (index % 2) * 0.035),
+    new THREE.MeshStandardMaterial({
+      color: index % 2 ? '#ff71b2' : '#8b79ff',
+      emissive: index % 2 ? '#fc3c94' : '#684fff',
+      emissiveIntensity: 1.8,
+      metalness: 0.24,
+      roughness: 0.24,
+    }),
+  );
+  shard.position.set(Math.cos(angle) * 0.98, Math.sin(angle) * 0.4, Math.sin(angle * 2) * 0.18);
+  hologram.add(shard);
+  hologramShards.push(shard);
+}
+
+const sparkCount = isMobile ? 76 : 190;
+const sparkPositions = new Float32Array(sparkCount * 3);
+const sparkColors = new Float32Array(sparkCount * 3);
+const sparkPalette = ['#5af2df', '#ff5d9e', '#a389ff', '#ffc36b'];
+for (let index = 0; index < sparkCount; index++) {
+  const offset = index * 3;
+  sparkPositions[offset] = (Math.random() - 0.5) * 12;
+  sparkPositions[offset + 1] = 0.25 + Math.random() * 5.8;
+  sparkPositions[offset + 2] = -4.8 + Math.random() * 7.2;
+  new THREE.Color(sparkPalette[index % sparkPalette.length]).toArray(sparkColors, offset);
+}
+const sparkGeometry = new THREE.BufferGeometry();
+sparkGeometry.setAttribute('position', new THREE.BufferAttribute(sparkPositions, 3));
+sparkGeometry.setAttribute('color', new THREE.BufferAttribute(sparkColors, 3));
+const sparkField = new THREE.Group();
+sparkField.add(new THREE.Points(
+  sparkGeometry,
+  new THREE.PointsMaterial({
+    size: isMobile ? 0.055 : 0.065,
+    vertexColors: true,
+    transparent: true,
+    opacity: 0.82,
+    depthWrite: false,
+    sizeAttenuation: true,
+    blending: THREE.AdditiveBlending,
+  }),
+));
+scene.add(sparkField);
+
 const particleCount = isMobile ? 115 : 290;
 const particlePositions = new Float32Array(particleCount * 3);
 const particleTargets = new Float32Array(particleCount * 3);
@@ -481,17 +577,46 @@ function renderExperience(showAllDetails = false) {
     </details>`).join('')}</div>`;
 }
 
-function renderProjects() {
-  return `<div class="project-grid">${projects.map((project, index) => `
+const projectCategories = ['All work', 'AI & data', 'Apps & web'];
+let activeProjectCategory = 'All work';
+let projectSearch = '';
+
+function renderProjectResults() {
+  const normalizedSearch = projectSearch.trim().toLowerCase();
+  const matchingProjects = projects
+    .map((project, index) => ({ project, index }))
+    .filter(({ project }) => {
+      const matchesCategory = activeProjectCategory === 'All work'
+        || project.category === activeProjectCategory;
+      const searchableText = `${project.name} ${project.description} ${project.technologies} ${project.category}`.toLowerCase();
+      return matchesCategory && searchableText.includes(normalizedSearch);
+    });
+
+  return `<p class="project-results" role="status" aria-live="polite">${matchingProjects.length} ${matchingProjects.length === 1 ? 'project' : 'projects'}</p>
+    ${matchingProjects.length
+      ? `<div class="project-grid">${matchingProjects.map(({ project, index }) => `
     <article class="project-card glass-card">
       ${imageCard('projects', project.image, project.name, 'project-image')}
       <div class="project-copy">
-        <span class="eyebrow">${escapeHtml(project.dates)}</span>
+        <span class="eyebrow">${escapeHtml(project.category)} · ${escapeHtml(project.dates)}</span>
         <h3>${escapeHtml(project.name)}</h3>
         <p>${escapeHtml(project.description)}</p>
         <button class="text-button" type="button" data-project="${index}">Explore details <span aria-hidden="true">↗</span></button>
       </div>
-    </article>`).join('')}</div>`;
+    </article>`).join('')}</div>`
+      : '<p class="project-empty">No projects match that search. Try a different title or technology.</p>'}`;
+}
+
+function renderProjects() {
+  return `<div class="project-browser">
+    <div class="project-tools">
+      <label class="project-search"><span>Find a project</span><input type="search" data-project-search placeholder="Search title or technology" value="${escapeHtml(projectSearch)}"></label>
+      <div class="project-filters" role="group" aria-label="Filter projects by category">
+        ${projectCategories.map(category => `<button class="project-filter" type="button" data-project-filter="${escapeHtml(category)}" aria-pressed="${category === activeProjectCategory}">${escapeHtml(category)}</button>`).join('')}
+      </div>
+    </div>
+    <div class="project-results-wrap">${renderProjectResults()}</div>
+  </div>`;
 }
 
 function renderVideos() {
@@ -548,17 +673,37 @@ function renderSectionContent(section, showAllExperienceDetails = false) {
 const sectionNames = ['About', 'Education', 'Experience', 'Projects', 'Videos', 'Volunteering', 'Skills', 'Contact'];
 
 const worldDetails = {
-  About: { description: 'Meet the person behind the work.', background: '#344f68', floor: '#bd8b63', accent: '#f2b56b' },
-  Education: { description: 'Step into the campus chapter.', background: '#39749a', floor: '#d8b677', accent: '#ffd76f' },
-  Experience: { description: 'Explore the places where ideas become work.', background: '#25465b', floor: '#85684f', accent: '#f6c26b', action: 'Enter the city' },
-  Projects: { description: 'Enter the workshop where ideas take shape.', background: '#214e66', floor: '#986a4a', accent: '#72e0d0', action: 'Enter the lab' },
-  Videos: { description: 'Step into the creative editing suite.', background: '#543c55', floor: '#a76c4c', accent: '#ffa276', action: 'Open the edit suite' },
-  Volunteering: { description: 'Meet the communities behind the moments.', background: '#3d6555', floor: '#af8e58', accent: '#d3e87c', action: 'Join the community' },
-  Skills: { description: 'Explore the tools and skills in orbit.', background: '#30466f', floor: '#92704b', accent: '#7dded2', action: 'Enter the constellation' },
-  Contact: { description: 'A little closer to connecting.', background: '#25616d', floor: '#b58b5e', accent: '#c6f0ca' },
+  About: { description: 'Meet the person behind the work.', background: '#142437', floor: '#202a3d', accent: '#ff8b73', secondary: '#61e5f3' },
+  Education: { description: 'Step into the campus chapter.', background: '#161b3a', floor: '#283149', accent: '#ffc857', secondary: '#63d8ff' },
+  Experience: { description: 'Explore the places where ideas become work.', background: '#102c3c', floor: '#1c3948', accent: '#ffb44a', secondary: '#67f1dc', action: 'Enter the city' },
+  Projects: { description: 'Enter the workshop where ideas take shape.', background: '#12183a', floor: '#222b48', accent: '#51ead9', secondary: '#ab87ff', action: 'Enter the lab' },
+  Videos: { description: 'Step into the creative editing suite.', background: '#241632', floor: '#39223d', accent: '#ff7195', secondary: '#79d7ff', action: 'Open the edit suite' },
+  Volunteering: { description: 'Meet the communities behind the moments.', background: '#152d24', floor: '#294435', accent: '#d7ef75', secondary: '#ff9d78', action: 'Join the community' },
+  Skills: { description: 'Explore the tools and skills in orbit.', background: '#171a3c', floor: '#262a4b', accent: '#ad8aff', secondary: '#5de6ff', action: 'Enter the constellation' },
+  Contact: { description: 'A little closer to connecting.', background: '#102b35', floor: '#1c3b43', accent: '#56f0c7', secondary: '#ff82b1' },
 };
 const portalSections = new Set(['Experience', 'Projects', 'Videos', 'Volunteering', 'Skills']);
 const fullScreenWorldSections = new Set(['Experience', 'Projects', 'Videos', 'Skills']);
+
+function addWorldRing(parent, radius, color, position, tube = 0.04, rotation = [0, 0, 0], opacity = 0.82) {
+  const ring = new THREE.Mesh(
+    new THREE.TorusGeometry(radius, tube, 10, 72),
+    new THREE.MeshStandardMaterial({
+      color,
+      emissive: color,
+      emissiveIntensity: 0.72,
+      metalness: 0.28,
+      roughness: 0.24,
+      transparent: opacity < 1,
+      opacity,
+      depthWrite: false,
+    }),
+  );
+  ring.position.set(...position);
+  ring.rotation.set(...rotation);
+  parent.add(ring);
+  return ring;
+}
 
 function createWorldBase(section) {
   const details = worldDetails[section];
@@ -570,17 +715,46 @@ function createWorldBase(section) {
   wall.receiveShadow = true;
   const floor = new THREE.Mesh(
     new THREE.PlaneGeometry(20, 16),
-    new THREE.MeshStandardMaterial({ color: details.floor, roughness: 0.94 }),
+    new THREE.MeshStandardMaterial({ color: details.floor, roughness: 0.82, metalness: 0.08 }),
   );
   floor.rotation.x = -Math.PI / 2;
   floor.position.set(1.7, -0.02, 0);
   floor.receiveShadow = true;
   group.add(floor);
-  const accentLight = new THREE.PointLight(details.accent, 6, 12, 2);
-  accentLight.position.set(3.8, 4.6, 2.1);
+
+  const aura = new THREE.Mesh(
+    new THREE.CircleGeometry(3.1, 64),
+    new THREE.MeshBasicMaterial({
+      color: details.secondary,
+      transparent: true,
+      opacity: 0.12,
+      depthWrite: false,
+      toneMapped: false,
+    }),
+  );
+  aura.position.set(2.85, 2.6, -4.17);
+  group.add(aura);
+  addWorldRing(group, 2.12, details.accent, [2.85, 2.65, -3.98], 0.045, [0, 0, 0], 0.64);
+
+  const stage = new THREE.Mesh(
+    new THREE.CylinderGeometry(2.45, 2.58, 0.1, 64),
+    new THREE.MeshStandardMaterial({
+      color: '#111a30',
+      emissive: details.accent,
+      emissiveIntensity: 0.1,
+      roughness: 0.32,
+      metalness: 0.42,
+    }),
+  );
+  stage.position.set(2.85, 0.015, 0.18);
+  group.add(stage);
+  addWorldRing(group, 2.38, details.secondary, [2.85, 0.09, 0.18], 0.035, [Math.PI / 2, 0, 0], 0.9);
+
+  const accentLight = new THREE.PointLight(details.accent, 6, 14, 2);
+  accentLight.position.set(4.25, 4.8, 1.8);
   group.add(accentLight);
-  const fillLight = new THREE.PointLight('#b9e8f4', 2.4, 10, 2);
-  fillLight.position.set(-1.4, 2.7, -1.2);
+  const fillLight = new THREE.PointLight(details.secondary, 2.4, 10, 2);
+  fillLight.position.set(0.2, 3.3, 1.2);
   group.add(fillLight);
   journeyScene.add(group);
   return group;
@@ -610,38 +784,46 @@ function createJourneyWorld(section) {
   const details = worldDetails[section];
   const group = createWorldBase(section);
   const animated = [];
-  const addFloater = (mesh, phase = animated.length) => {
-    animated.push({ mesh, y: mesh.position.y, phase });
+  const trackMotion = (mesh, phase = animated.length, rotate = false, bob = 0.1) => {
+    animated.push({ mesh, y: mesh.position.y, phase, rotate, bob, baseRotation: mesh.rotation.clone() });
     return mesh;
   };
-  const moteCount = 46;
+  const addFloater = (mesh, phase = animated.length) => trackMotion(mesh, phase);
+  const moteCount = 72;
   const motePositions = new Float32Array(moteCount * 3);
+  const moteColors = new Float32Array(moteCount * 3);
+  const motePalette = [details.accent, details.secondary, '#ffffff'].map(color => new THREE.Color(color));
   for (let index = 0; index < moteCount; index++) {
     const offset = index * 3;
     motePositions[offset] = 0.15 + Math.random() * 5.7;
     motePositions[offset + 1] = 0.3 + Math.random() * 4.4;
     motePositions[offset + 2] = -1.2 + Math.random() * 1.6;
+    motePalette[index % motePalette.length].toArray(moteColors, offset);
   }
   const moteGeometry = new THREE.BufferGeometry();
   moteGeometry.setAttribute('position', new THREE.BufferAttribute(motePositions, 3));
+  moteGeometry.setAttribute('color', new THREE.BufferAttribute(moteColors, 3));
   const motes = new THREE.Points(
     moteGeometry,
     new THREE.PointsMaterial({
-      color: details.accent,
-      size: 2,
+      size: 2.8,
+      vertexColors: true,
       transparent: true,
-      opacity: 0.5,
+      opacity: 0.82,
       depthWrite: false,
       sizeAttenuation: true,
+      blending: THREE.AdditiveBlending,
     }),
   );
   group.add(motes);
-  animated.push({ mesh: motes, y: motes.position.y, phase: 0.8, rotate: true });
+  trackMotion(motes, 0.8, true, 0);
 
   if (section === 'About') {
     makeBox(group, 2.8, 3.8, 0.14, '#8a6c4e', 2.6, 2.05, -2.7);
     makeBox(group, 2.53, 3.52, 0.05, '#1b3035', 2.6, 2.05, -2.59);
     createWorldPerson(group, 2.6, '#819d86', 1.14);
+    trackMotion(addWorldRing(group, 1.82, details.secondary, [2.6, 2.05, -0.02], 0.055, [0.08, 0, -0.08]), 0.35, true, 0);
+    addWorldRing(group, 1.38, details.accent, [2.6, 2.05, -0.06], 0.024, [-0.12, 0, 0.14], 0.64);
     addFloater(makeSphere(group, details.accent, 4.65, 2.45, -0.1, [0.16, 0.16, 0.16], details.accent));
     addFloater(makeSphere(group, '#d6b378', 4.95, 3.25, -0.5, [0.09, 0.09, 0.09], '#d6b378'));
   } else if (section === 'Education') {
@@ -664,6 +846,24 @@ function createJourneyWorld(section) {
     makeBox(group, 0.08, 1.05, 0.08, '#8b7050', 5.5, 3.5, -1.16);
     makeBox(group, 0.7, 0.42, 0.05, '#89aa90', 5.9, 3.15, -1.16);
     makeBox(group, 0.7, 0.42, 0.05, '#e6b76f', 5.1, 3.15, -1.16);
+    const graduationCap = new THREE.Group();
+    graduationCap.position.set(2.5, 4.72, -0.55);
+    const capTop = new THREE.Mesh(
+      new THREE.OctahedronGeometry(0.62, 0),
+      new THREE.MeshStandardMaterial({
+        color: details.accent,
+        emissive: details.accent,
+        emissiveIntensity: 0.5,
+        metalness: 0.32,
+        roughness: 0.26,
+      }),
+    );
+    capTop.scale.set(1, 0.18, 0.72);
+    graduationCap.add(capTop);
+    makeBox(graduationCap, 0.58, 0.13, 0.44, '#25314d', 0, -0.12, 0, { metalness: 0.28 });
+    makeCylinder(graduationCap, details.secondary, 0.025, 0.025, 0.42, 0.32, -0.27, 0.03, 10);
+    addFloater(graduationCap, 0.7);
+    group.add(graduationCap);
   } else if (section === 'Experience') {
     const towers = [
       [0.6, 2.8, 0.95, '#79958a'],
@@ -710,6 +910,7 @@ function createJourneyWorld(section) {
     );
     towerGate.position.set(2.85, 2.25, -0.75);
     group.add(towerGate);
+    trackMotion(towerGate, 1.15, true, 0);
   } else if (section === 'Projects') {
     makeBox(group, 3.65, 0.18, 1.35, '#8a6948', 2.7, 1.35, 0.2);
     for (const x of [1.15, 4.25]) makeBox(group, 0.15, 1.2, 0.15, '#604a35', x, 0.72, 0.45);
@@ -737,6 +938,38 @@ function createJourneyWorld(section) {
       makeCylinder(group, color, 0.08, 0.11, 0.38, x, 0.55, 0.2, 12);
       makeCylinder(group, '#e3d3b2', 0.05, 0.08, 0.24, x, 0.86, 0.2, 12);
     }
+    const projectHologram = new THREE.Group();
+    projectHologram.position.set(2.7, 4.42, -0.12);
+    const projectCore = new THREE.Mesh(
+      new THREE.IcosahedronGeometry(0.32, 1),
+      new THREE.MeshStandardMaterial({
+        color: '#d8ffff',
+        emissive: details.accent,
+        emissiveIntensity: 1.5,
+        metalness: 0.32,
+        roughness: 0.16,
+      }),
+    );
+    projectHologram.add(projectCore);
+    addWorldRing(projectHologram, 0.73, details.secondary, [0, 0, 0], 0.028, [0.65, 0.15, -0.2]);
+    addWorldRing(projectHologram, 0.52, details.accent, [0, 0, 0], 0.022, [1.12, -0.3, 0.4], 0.72);
+    for (let index = 0; index < 3; index++) {
+      const shard = new THREE.Mesh(
+        new THREE.TetrahedronGeometry(0.1 + index * 0.025),
+        new THREE.MeshStandardMaterial({
+          color: index % 2 ? details.accent : details.secondary,
+          emissive: index % 2 ? details.accent : details.secondary,
+          emissiveIntensity: 1.25,
+          metalness: 0.28,
+          roughness: 0.24,
+        }),
+      );
+      const angle = (index / 3) * Math.PI * 2;
+      shard.position.set(Math.cos(angle) * 0.92, Math.sin(angle) * 0.38, Math.sin(angle) * 0.14);
+      projectHologram.add(shard);
+    }
+    group.add(projectHologram);
+    trackMotion(projectHologram, 0.4, true, 0.09);
   } else if (section === 'Videos') {
     makeBox(group, 4.6, 2.6, 0.18, '#a4855d', 2.6, 2.8, -0.8);
     makeBox(group, 4.28, 2.28, 0.05, '#19292f', 2.6, 2.8, -0.68, {
@@ -765,6 +998,26 @@ function createJourneyWorld(section) {
     makeBox(group, 0.8, 0.52, 0.48, '#26383b', 0.65, 1.35, 0.7, { roughness: 0.42, metalness: 0.26 });
     const cameraLens = makeCylinder(group, '#91b4a4', 0.17, 0.17, 0.22, 0.65, 1.36, 0.96, 20);
     cameraLens.rotation.x = Math.PI / 2;
+    addWorldRing(group, 0.25, details.secondary, [0.65, 1.36, 1.095], 0.035);
+    makeSphere(group, details.accent, 1.06, 1.63, 0.79, [0.065, 0.065, 0.045], details.accent);
+    const playShape = new THREE.Shape();
+    playShape.moveTo(-0.38, -0.5);
+    playShape.lineTo(0.5, 0);
+    playShape.lineTo(-0.38, 0.5);
+    playShape.closePath();
+    const playIcon = new THREE.Mesh(
+      new THREE.ShapeGeometry(playShape),
+      new THREE.MeshBasicMaterial({
+        color: details.accent,
+        transparent: true,
+        opacity: 0.86,
+        side: THREE.DoubleSide,
+        depthWrite: false,
+        toneMapped: false,
+      }),
+    );
+    playIcon.position.set(2.6, 2.8, -0.56);
+    group.add(playIcon);
     makeBox(group, 0.96, 0.12, 0.24, '#d0aa70', 4.85, 2.02, 0.45);
   } else if (section === 'Volunteering') {
     makeCylinder(group, '#8c6b49', 1.05, 1.05, 0.2, 2.7, 0.82, 0.3, 32);
@@ -775,6 +1028,15 @@ function createJourneyWorld(section) {
     addFloater(makeSphere(group, '#e1b976', 2.7, 2.7, -0.1, [0.17, 0.17, 0.17], '#d6b378'));
     addFloater(makeSphere(group, '#8db4a4', 2.28, 3.1, -0.1, [0.12, 0.12, 0.12], '#8db4a4'));
     addFloater(makeSphere(group, '#d0aa70', 3.13, 3.1, -0.1, [0.12, 0.12, 0.12], '#d0aa70'));
+    const communityLinks = new THREE.BufferGeometry().setFromPoints([
+      new THREE.Vector3(0.95, 2.8, 0.1), new THREE.Vector3(2.28, 3.1, 0.1),
+      new THREE.Vector3(2.28, 3.1, 0.1), new THREE.Vector3(3.13, 3.1, 0.1),
+      new THREE.Vector3(3.13, 3.1, 0.1), new THREE.Vector3(4.15, 2.8, 0.1),
+    ]);
+    group.add(new THREE.LineSegments(
+      communityLinks,
+      new THREE.LineBasicMaterial({ color: details.secondary, transparent: true, opacity: 0.76 }),
+    ));
   } else if (section === 'Skills') {
     const core = makeSphere(group, '#d6b378', 2.7, 2.45, 0.1, [0.52, 0.52, 0.52], '#d6b378');
     addFloater(core);
@@ -793,7 +1055,22 @@ function createJourneyWorld(section) {
     orbit.position.set(2.7, 2.45, 0.1);
     orbit.rotation.x = Math.PI / 2.7;
     group.add(orbit);
-    animated.push({ mesh: orbit, y: orbit.position.y, phase: 1.4, rotate: true });
+    trackMotion(orbit, 1.4, true, 0);
+    const constellationPoints = [];
+    for (let index = 0; index < orbitPoints.length; index++) {
+      const [x, y] = orbitPoints[index];
+      const [nextX, nextY] = orbitPoints[(index + 1) % orbitPoints.length];
+      constellationPoints.push(
+        new THREE.Vector3(2.7, 2.45, 0.1),
+        new THREE.Vector3(x, y, 0.15),
+        new THREE.Vector3(x, y, 0.15),
+        new THREE.Vector3(nextX, nextY, 0.15),
+      );
+    }
+    group.add(new THREE.LineSegments(
+      new THREE.BufferGeometry().setFromPoints(constellationPoints),
+      new THREE.LineBasicMaterial({ color: details.secondary, transparent: true, opacity: 0.52 }),
+    ));
   } else if (section === 'Contact') {
     const phoneWorld = new THREE.Group();
     phoneWorld.position.set(2.7, 1.7, 0.5);
@@ -807,7 +1084,7 @@ function createJourneyWorld(section) {
     phoneWorld.add(screen);
     makeSphere(phoneWorld, '#d6b378', 0, -1.16, 0.108, [0.07, 0.07, 0.018]);
     group.add(phoneWorld);
-    animated.push({ mesh: phoneWorld, y: phoneWorld.position.y, phase: 0.5 });
+    trackMotion(phoneWorld, 0.5, false, 0.08);
     const ring = new THREE.Mesh(
       new THREE.TorusGeometry(1.35, 0.035, 8, 64),
       new THREE.MeshStandardMaterial({ color: details.accent, emissive: details.accent, emissiveIntensity: 0.45 }),
@@ -815,7 +1092,9 @@ function createJourneyWorld(section) {
     ring.position.set(2.7, 1.7, -0.2);
     ring.rotation.x = 0.18;
     group.add(ring);
-    animated.push({ mesh: ring, y: ring.position.y, phase: 1.8, rotate: true });
+    trackMotion(ring, 1.8, true, 0);
+    trackMotion(addWorldRing(group, 1.82, details.secondary, [2.7, 1.7, -0.55], 0.028, [0.28, 0.08, 0], 0.64), 0.8, true, 0);
+    trackMotion(addWorldRing(group, 2.15, details.accent, [2.7, 1.7, -0.72], 0.022, [-0.22, 0, 0], 0.46), 1.6, true, 0);
   }
 
   makeBox(group, 4.3, 0.035, 0.08, details.accent, 2.4, 0.08, 0.9, {
@@ -828,12 +1107,12 @@ function createJourneyWorld(section) {
     background: details.background,
     floaters: animated,
     camera: {
-      desktop: { x: 1.7, y: 3.05, z: 9.1, tx: 1.7, ty: 1.45, tz: 0 },
-      mobile: { x: 2.7, y: 3.05, z: 12.5, tx: 2.7, ty: 0.5, tz: 0 },
+      desktop: { x: 0.5, y: 3.5, z: 9.2, tx: 1.7, ty: 1.55, tz: 0 },
+      mobile: { x: 2.1, y: 3.5, z: 12.5, tx: 2.7, ty: 1.25, tz: 0 },
     },
     zoomCamera: {
-      desktop: { x: 2.85, y: 3.15, z: 5.7, tx: 2.85, ty: 2.25, tz: -0.5 },
-      mobile: { x: 2.7, y: 3.05, z: 10.6, tx: 2.7, ty: 0.55, tz: -0.3 },
+      desktop: { x: 1.65, y: 3.35, z: 5.8, tx: 2.85, ty: 2.25, tz: -0.5 },
+      mobile: { x: 2.1, y: 3.5, z: 10.6, tx: 2.7, ty: 1.25, tz: -0.3 },
     },
   };
 }
@@ -1289,11 +1568,15 @@ lightSwitch.addEventListener('click', () => {
   if (reduceMotion) {
     flicker.to(lamp, { intensity: 30, duration: 0.01 }, 0);
     flicker.to(ambient, { intensity: 1.05, duration: 0.01 }, 0);
+    flicker.to(roomAccent, { intensity: 12, duration: 0.01 }, 0);
+    flicker.to(holoGlow, { intensity: 10, duration: 0.01 }, 0);
   } else {
     [6, 1, 17, 4, 25, 12, 34].forEach((value, index) => {
       flicker.to(lamp, { intensity: value, duration: index === 6 ? 0.38 : 0.1 }, index * 0.14);
     });
     flicker.to(ambient, { intensity: 0.82, duration: 0.95, ease: 'power2.out' }, 0.45);
+    flicker.to(roomAccent, { intensity: 12, duration: 1.1, ease: 'power2.out' }, 0.3);
+    flicker.to(holoGlow, { intensity: 10, duration: 0.9, ease: 'power2.out' }, 0.35);
     flicker.to(lampShade.material, { emissiveIntensity: 0.7, duration: 0.8 }, 0.5);
   }
 });
@@ -1302,7 +1585,14 @@ app.addEventListener('click', event => {
   const target = event.target.closest('button, a');
   if (!target) return;
 
-  if (target.matches('[data-action="start-journey"]')) {
+  if (target.matches('[data-project-filter]')) {
+    activeProjectCategory = target.dataset.projectFilter;
+    portfolio.querySelectorAll('[data-project-filter]').forEach(filter => {
+      filter.setAttribute('aria-pressed', String(filter.dataset.projectFilter === activeProjectCategory));
+    });
+    const results = portfolio.querySelector('.project-results-wrap');
+    if (results) results.innerHTML = renderProjectResults();
+  } else if (target.matches('[data-action="start-journey"]')) {
     startJourney();
   } else if (target.matches('[data-action="enter-world"]')) {
     enterWorld();
@@ -1323,6 +1613,14 @@ app.addEventListener('click', event => {
   } else if (target.matches('[data-action="next"]')) {
     if (currentIndex < sectionNames.length - 1) openJourneyFolder(currentIndex + 1);
   }
+});
+
+app.addEventListener('input', event => {
+  const target = event.target.closest('[data-project-search]');
+  if (!target) return;
+  projectSearch = target.value;
+  const results = portfolio.querySelector('.project-results-wrap');
+  if (results) results.innerHTML = renderProjectResults();
 });
 
 app.querySelector('.enter-button').addEventListener('click', () => {
@@ -1427,11 +1725,28 @@ addEventListener('resize', () => {
 const animationStartedAt = performance.now();
 renderer.setAnimationLoop(() => {
   const elapsed = (performance.now() - animationStartedAt) / 1000;
-  if (currentScreen === 'journey' && activeWorld) {
-    activeWorld.group.rotation.y = Math.sin(elapsed * 0.35) * 0.025;
-    for (const { mesh, y, phase, rotate } of activeWorld.floaters) {
-      mesh.position.y = y + Math.sin(elapsed * 1.1 + phase) * 0.1;
-      if (rotate) mesh.rotation.z += 0.0025;
+  if (!reduceMotion) {
+    screenHalo.rotation.z = elapsed * 0.045;
+    screenHalo.rotation.y = Math.sin(elapsed * 0.42) * 0.045;
+    hologram.rotation.y = elapsed * 0.42;
+    hologram.rotation.z = Math.sin(elapsed * 0.72) * 0.075;
+    holoCore.rotation.set(elapsed * 0.24, elapsed * 0.56, elapsed * 0.18);
+    holoCore.scale.setScalar(1 + Math.sin(elapsed * 2.1) * 0.055);
+    hologramShards.forEach((shard, index) => {
+      shard.rotation.set(elapsed * (0.42 + index * 0.06), elapsed * 0.32, elapsed * 0.5);
+    });
+    sparkField.rotation.y = elapsed * 0.012;
+    sparkField.rotation.x = Math.sin(elapsed * 0.28) * 0.018;
+  }
+  if (currentScreen === 'journey' && activeWorld && !reduceMotion) {
+    activeWorld.group.rotation.y = Math.sin(elapsed * 0.35) * 0.032;
+    for (const { mesh, y, phase, rotate, bob, baseRotation } of activeWorld.floaters) {
+      mesh.position.y = y + Math.sin(elapsed * 0.85 + phase) * bob;
+      if (rotate) {
+        mesh.rotation.x = baseRotation.x + Math.sin(elapsed * 0.42 + phase) * 0.045;
+        mesh.rotation.y = baseRotation.y + elapsed * 0.12;
+        mesh.rotation.z = baseRotation.z + elapsed * 0.2;
+      }
     }
   }
   camera.position.set(

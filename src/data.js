@@ -106,6 +106,7 @@ export const experience = [
 export const projects = [
   {
     name: 'PICKONE',
+    category: 'Apps & web',
     dates: 'Dec 2026',
     image: 'pickone.png',
     description:
@@ -116,6 +117,7 @@ export const projects = [
   },
   {
     name: 'Black Campaign Detection',
+    category: 'AI & data',
     dates: 'Nov 2025 – Mar 2026',
     image: 'black-campaign-detection.png',
     description:
@@ -125,6 +127,7 @@ export const projects = [
   },
   {
     name: 'Employee Attrition Prediction',
+    category: 'AI & data',
     dates: 'Aug – Dec 2025',
     image: 'employee-attrition.png',
     description:
@@ -134,6 +137,7 @@ export const projects = [
   },
   {
     name: 'Renalist',
+    category: 'Apps & web',
     dates: 'Nov – Dec 2024',
     image: 'renalist.png',
     description:
@@ -143,6 +147,7 @@ export const projects = [
   },
   {
     name: 'NAPAS.IN',
+    category: 'Apps & web',
     dates: 'May – Jun 2024',
     image: 'napasin.png',
     description: 'app to gradually and safely train breathing capacity',
@@ -151,6 +156,7 @@ export const projects = [
   },
   {
     name: 'Wheelz',
+    category: 'Apps & web',
     dates: 'Feb – Jun 2024',
     image: 'wheelz.png',
     description:
